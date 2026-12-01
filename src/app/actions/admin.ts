@@ -1,0 +1,340 @@
+"use server";
+
+import { revalidatePath } from "next/cache";
+import { requireAuth, ROLE_LABEL } from "@/lib/auth";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { createClient } from "@/lib/supabase/server";
+import {
+  buildCredentialWaMessage,
+  buildWhatsAppUrl,
+  normalizeWaPhone,
+} from "@/lib/domain";
+import type { GenderType, UserRole } from "@/types/database";
+
+export interface AdminActionState {
+  error?: string;
+  success?: string;
+  waUrl?: string;
+}
+
+const VALID_ROLES: UserRole[] = ["owner", "admin", "coach", "parent"];
+const VALID_GENDERS: GenderType[] = ["male", "female"];
+
+// ============================================================================
+// FR-01: MANAJEMEN AKUN
+// ============================================================================
+
+export async function createUserAction(
+  _prev: AdminActionState,
+  formData: FormData
+): Promise<AdminActionState> {
+  await requireAuth(["admin"]);
+
+  const fullName = String(formData.get("full_name") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim().toLowerCase();
+  const password = String(formData.get("password") ?? "");
+  const role = String(formData.get("role") ?? "") as UserRole;
+  const rawPhone = String(formData.get("phone") ?? "").trim();
+  const phone = normalizeWaPhone(rawPhone);
+
+  if (!fullName || !email || !password) {
+    return { error: "Nama, email, dan password sementara wajib diisi." };
+  }
+  if (password.length < 8) {
+    return { error: "Password sementara minimal 8 karakter." };
+  }
+  if (!VALID_ROLES.includes(role)) {
+    return { error: "Role tidak valid." };
+  }
+
+  const admin = createAdminClient();
+  const { data: created, error: authError } = await admin.auth.admin.createUser({
+    email,
+    password,
+    email_confirm: true,
+  });
+
+  if (authError || !created.user) {
+    return { error: authError?.message ?? "Gagal membuat akun auth." };
+  }
+
+  const { error: profileError } = await admin.from("profiles").insert({
+    id: created.user.id,
+    full_name: fullName,
+    role,
+    phone,
+    must_change_password: true,
+    is_active: true,
+  });
+
+  if (profileError) {
+    await admin.auth.admin.deleteUser(created.user.id);
+    return { error: `Gagal membuat profil: ${profileError.message}` };
+  }
+
+  const waUrl = buildWhatsAppUrl(
+    phone,
+    buildCredentialWaMessage({
+      fullName,
+      email,
+      tempPassword: password,
+      roleLabel: ROLE_LABEL[role],
+    })
+  );
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/users");
+  return {
+    success: `Akun ${fullName} (${email}) berhasil dibuat.`,
+    waUrl,
+  };
+}
+
+export async function toggleUserActiveAction(formData: FormData) {
+  const { userId } = await requireAuth(["admin"]);
+  const targetId = String(formData.get("id") ?? "");
+  const nextActive = formData.get("next_active") === "true";
+
+  if (!targetId || targetId === userId) return;
+
+  const supabase = await createClient();
+  await supabase
+    .from("profiles")
+    .update({ is_active: nextActive })
+    .eq("id", targetId);
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/users");
+}
+
+export async function resetUserPasswordAction(
+  _prev: AdminActionState,
+  formData: FormData
+): Promise<AdminActionState> {
+  await requireAuth(["admin"]);
+
+  const targetId = String(formData.get("id") ?? "");
+  const tempPassword = String(formData.get("password") ?? "");
+
+  if (!targetId || tempPassword.length < 8) {
+    return { error: "Password sementara minimal 8 karakter." };
+  }
+
+  const admin = createAdminClient();
+  const { data: userRes, error: authErr } = await admin.auth.admin.updateUserById(
+    targetId,
+    { password: tempPassword }
+  );
+
+  if (authErr || !userRes.user) {
+    return { error: authErr?.message ?? "Gagal reset password." };
+  }
+
+  const { data: profile } = await admin
+    .from("profiles")
+    .update({ must_change_password: true })
+    .eq("id", targetId)
+    .select("full_name, role, phone")
+    .single();
+
+  const waUrl = profile
+    ? buildWhatsAppUrl(
+        profile.phone,
+        buildCredentialWaMessage({
+          fullName: profile.full_name,
+          email: userRes.user.email ?? "",
+          tempPassword,
+          roleLabel: ROLE_LABEL[profile.role],
+        })
+      )
+    : undefined;
+
+  revalidatePath("/admin/users");
+  return {
+    success: `Password sementara untuk ${profile?.full_name ?? "pengguna"} diperbarui.`,
+    waUrl,
+  };
+}
+
+// ============================================================================
+// FR-03: MANAJEMEN SEMESTER & KONTROL RAPOR
+// ============================================================================
+
+export async function createSemesterAction(
+  _prev: AdminActionState,
+  formData: FormData
+): Promise<AdminActionState> {
+  await requireAuth(["admin"]);
+
+  const name = String(formData.get("name") ?? "").trim();
+  const academicYear = Number(formData.get("academic_year"));
+  const startDate = String(formData.get("start_date") ?? "");
+  const endDate = String(formData.get("end_date") ?? "");
+  const headCoachName = String(formData.get("head_coach_name") ?? "").trim() || null;
+  const clubLeaderName = String(formData.get("club_leader_name") ?? "").trim() || null;
+
+  if (!name || !academicYear || !startDate || !endDate) {
+    return { error: "Nama, tahun akademik, tanggal mulai, dan selesai wajib diisi." };
+  }
+  if (endDate < startDate) {
+    return { error: "Tanggal selesai tidak boleh lebih awal dari tanggal mulai." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("semesters").insert({
+    name,
+    academic_year: academicYear,
+    start_date: startDate,
+    end_date: endDate,
+    head_coach_name: headCoachName,
+    club_leader_name: clubLeaderName,
+  });
+
+  if (error) return { error: error.message };
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/semesters");
+  return { success: `Semester "${name}" berhasil ditambahkan.` };
+}
+
+export async function setActiveSemesterAction(formData: FormData) {
+  await requireAuth(["admin"]);
+  const semesterId = String(formData.get("id") ?? "");
+  if (!semesterId) return;
+
+  const supabase = await createClient();
+  // Nonaktifkan semester aktif lama dulu agar tidak melanggar idx_only_one_active_semester
+  await supabase
+    .from("semesters")
+    .update({ is_active: false })
+    .eq("is_active", true);
+
+  await supabase
+    .from("semesters")
+    .update({ is_active: true })
+    .eq("id", semesterId);
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/semesters");
+}
+
+export async function toggleReportOpenAction(formData: FormData) {
+  await requireAuth(["admin"]);
+  const semesterId = String(formData.get("id") ?? "");
+  const nextOpen = formData.get("next_open") === "true";
+  if (!semesterId) return;
+
+  const supabase = await createClient();
+  await supabase
+    .from("semesters")
+    .update({ is_report_open: nextOpen })
+    .eq("id", semesterId);
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/semesters");
+}
+
+// ============================================================================
+// FR-04: PROFIL ATLET
+// ============================================================================
+
+export async function createAthleteAction(
+  _prev: AdminActionState,
+  formData: FormData
+): Promise<AdminActionState> {
+  await requireAuth(["admin"]);
+
+  const fullName = String(formData.get("full_name") ?? "").trim();
+  const nickname = String(formData.get("nickname") ?? "").trim() || null;
+  const birthDate = String(formData.get("birth_date") ?? "");
+  const gender = String(formData.get("gender") ?? "") as GenderType;
+  const memberId = String(formData.get("nisn_or_member_id") ?? "").trim() || null;
+  const mainStroke = String(formData.get("main_stroke") ?? "").trim() || null;
+  const joinDate = String(formData.get("join_date") ?? "");
+
+  if (!fullName || !birthDate || !joinDate || !VALID_GENDERS.includes(gender)) {
+    return { error: "Nama lengkap, tanggal lahir, jenis kelamin, dan tanggal gabung wajib diisi." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("athletes").insert({
+    full_name: fullName,
+    nickname,
+    birth_date: birthDate,
+    gender,
+    nisn_or_member_id: memberId,
+    main_stroke: mainStroke,
+    join_date: joinDate,
+  });
+
+  if (error) return { error: error.message };
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/athletes");
+  return { success: `Atlet ${fullName} berhasil didaftarkan.` };
+}
+
+export async function toggleAthleteActiveAction(formData: FormData) {
+  await requireAuth(["admin"]);
+  const athleteId = String(formData.get("id") ?? "");
+  const nextActive = formData.get("next_active") === "true";
+  if (!athleteId) return;
+
+  const supabase = await createClient();
+  await supabase
+    .from("athletes")
+    .update({ is_active: nextActive })
+    .eq("id", athleteId);
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/athletes");
+}
+
+// ============================================================================
+// FR-05: RELASI ORANG TUA <-> ATLET
+// ============================================================================
+
+export async function createParentAthleteAction(
+  _prev: AdminActionState,
+  formData: FormData
+): Promise<AdminActionState> {
+  await requireAuth(["admin"]);
+
+  const parentId = String(formData.get("parent_id") ?? "");
+  const athleteId = String(formData.get("athlete_id") ?? "");
+  const relationship = String(formData.get("relationship") ?? "Orang Tua").trim() || "Orang Tua";
+
+  if (!parentId || !athleteId) {
+    return { error: "Pilih akun Orang Tua dan Atlet terlebih dahulu." };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("parent_athletes").insert({
+    parent_id: parentId,
+    athlete_id: athleteId,
+    relationship,
+  });
+
+  if (error) {
+    if (error.code === "23505") {
+      return { error: "Relasi Orang Tua dan Atlet tersebut sudah terdaftar." };
+    }
+    return { error: error.message };
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/relations");
+  return { success: "Relasi berhasil ditambahkan." };
+}
+
+export async function deleteParentAthleteAction(formData: FormData) {
+  await requireAuth(["admin"]);
+  const id = String(formData.get("id") ?? "");
+  if (!id) return;
+
+  const supabase = await createClient();
+  await supabase.from("parent_athletes").delete().eq("id", id);
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/relations");
+}

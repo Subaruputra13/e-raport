@@ -1,0 +1,158 @@
+import { createClient } from "@/lib/supabase/server";
+import { deleteTimeTrialAction } from "@/app/actions/coach";
+import { formatMsToSwimTime } from "@/lib/swim-time";
+import type { SplitItem } from "@/types/database";
+import { TimeTrialForm } from "./TimeTrialForm";
+
+export default async function CoachTimeTrialsPage() {
+  const supabase = await createClient();
+
+  const { data: activeSemester } = await supabase
+    .from("semesters")
+    .select("*")
+    .eq("is_active", true)
+    .maybeSingle();
+
+  if (!activeSemester) {
+    return (
+      <div className="rounded-xl border border-amber-300 bg-amber-50 p-6 text-sm font-medium text-amber-900">
+        Belum ada semester aktif. Minta Admin mengaktifkan semester terlebih dahulu.
+      </div>
+    );
+  }
+
+  const [{ data: athletes }, { data: events }, { data: trials }] =
+    await Promise.all([
+      supabase
+        .from("athletes")
+        .select("id, full_name")
+        .eq("is_active", true)
+        .order("full_name"),
+      supabase
+        .from("swim_events")
+        .select("id, display_name, distance_m")
+        .order("sort_order"),
+      supabase
+        .from("time_trials")
+        .select("*")
+        .eq("semester_id", activeSemester.id)
+        .order("recorded_date", { ascending: false })
+        .order("created_at", { ascending: false })
+        .limit(50),
+    ]);
+
+  const athleteMap = new Map((athletes ?? []).map((a) => [a.id, a.full_name]));
+  const eventMap = new Map((events ?? []).map((e) => [e.id, e.display_name]));
+
+  return (
+    <div className="space-y-6">
+      <section className="rounded-xl border border-slate-200 bg-white p-6">
+        <h2 className="mb-1 text-lg font-bold text-slate-900">
+          Input Time Trial &amp; Kejuaraan Resmi (FR-10 &amp; FR-11)
+        </h2>
+        <p className="mb-4 text-xs text-slate-500">
+          Semester Aktif: {activeSemester.name} • Best Time pada Target Semester tersinkronisasi otomatis.
+        </p>
+        <TimeTrialForm
+          semesterId={activeSemester.id}
+          athletes={athletes ?? []}
+          events={events ?? []}
+        />
+      </section>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-6">
+        <h2 className="mb-4 text-lg font-bold text-slate-900">
+          Riwayat Time Trial Semester Ini ({trials?.length ?? 0})
+        </h2>
+
+        {!trials?.length ? (
+          <p className="text-sm text-slate-500">Belum ada catatan waktu di semester ini.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-slate-200 text-xs uppercase text-slate-600">
+                <tr>
+                  <th className="py-3 pr-4">Tanggal &amp; Event</th>
+                  <th className="py-3 pr-4">Atlet &amp; Nomor</th>
+                  <th className="py-3 pr-4">Kolam</th>
+                  <th className="py-3 pr-4">Hasil / Splits</th>
+                  <th className="py-3">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {trials.map((tr) => {
+                  const splits = Array.isArray(tr.splits_json)
+                    ? (tr.splits_json as unknown as SplitItem[])
+                    : [];
+                  return (
+                    <tr key={tr.id} className="align-top">
+                      <td className="py-3 pr-4">
+                        <p className="font-semibold text-slate-900">{tr.recorded_date}</p>
+                        <p className="text-xs text-slate-600">{tr.event_name}</p>
+                        <span className="mt-0.5 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">
+                          {tr.source === "official_meet" ? "Kejuaraan Resmi" : "Time Trial"}
+                        </span>
+                      </td>
+                      <td className="py-3 pr-4">
+                        <p className="font-semibold text-slate-900">
+                          {athleteMap.get(tr.athlete_id) ?? tr.athlete_id}
+                        </p>
+                        <p className="text-xs text-slate-600">
+                          {eventMap.get(tr.swim_event_id) ?? tr.swim_event_id}
+                        </p>
+                      </td>
+                      <td className="py-3 pr-4">
+                        <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-800">
+                          {tr.pool_course === "lcm_50m" ? "50m LCM" : "25m SCM"}
+                        </span>
+                      </td>
+                      <td className="py-3 pr-4">
+                        {tr.result_status === "valid" ? (
+                          <div>
+                            <p className="font-mono text-base font-bold text-slate-900">
+                              {formatMsToSwimTime(tr.result_time_ms)}
+                            </p>
+                            {splits.length > 0 && (
+                              <p className="mt-1 font-mono text-xs text-slate-600">
+                                Lap:{" "}
+                                {splits
+                                  .map((s) => `${s.distance_m}m ${formatMsToSwimTime(s.lap_ms)}`)
+                                  .join(" • ")}
+                              </p>
+                            )}
+                          </div>
+                        ) : (
+                          <div>
+                            <span className="rounded-full bg-red-100 px-2.5 py-0.5 text-xs font-bold uppercase text-red-800">
+                              {tr.result_status}
+                            </span>
+                            {tr.dq_or_status_reason && (
+                              <p className="mt-1 text-xs text-slate-700">
+                                {tr.dq_or_status_reason}
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </td>
+                      <td className="py-3">
+                        <form action={deleteTimeTrialAction}>
+                          <input type="hidden" name="id" value={tr.id} />
+                          <button
+                            type="submit"
+                            className="min-h-12 rounded-lg border border-red-300 bg-red-50 px-3 text-xs font-semibold text-red-800 hover:bg-red-100"
+                          >
+                            Hapus
+                          </button>
+                        </form>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}

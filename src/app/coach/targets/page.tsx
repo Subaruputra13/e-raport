@@ -1,0 +1,180 @@
+import { createClient } from "@/lib/supabase/server";
+import { deleteSemesterTargetAction } from "@/app/actions/coach";
+import {
+  evaluateTargetStatus,
+  formatDeltaMs,
+  formatMsToSwimTime,
+} from "@/lib/swim-time";
+import { TargetForm } from "./TargetForm";
+
+const TONE_CLASS = {
+  slate: "bg-slate-100 text-slate-700",
+  emerald: "bg-emerald-100 text-emerald-900",
+  blue: "bg-blue-100 text-blue-900",
+  amber: "bg-amber-100 text-amber-900",
+  red: "bg-red-100 text-red-900",
+};
+
+export default async function CoachTargetsPage() {
+  const supabase = await createClient();
+
+  const { data: activeSemester } = await supabase
+    .from("semesters")
+    .select("*")
+    .eq("is_active", true)
+    .maybeSingle();
+
+  if (!activeSemester) {
+    return (
+      <div className="rounded-xl border border-amber-300 bg-amber-50 p-6 text-sm font-medium text-amber-900">
+        Belum ada semester aktif. Minta Admin mengaktifkan semester terlebih dahulu.
+      </div>
+    );
+  }
+
+  const [{ data: athletes }, { data: events }, { data: targets }] =
+    await Promise.all([
+      supabase
+        .from("athletes")
+        .select("id, full_name")
+        .eq("is_active", true)
+        .order("full_name"),
+      supabase
+        .from("swim_events")
+        .select("id, display_name, distance_m")
+        .order("sort_order"),
+      supabase
+        .from("semester_targets")
+        .select("*")
+        .eq("semester_id", activeSemester.id)
+        .order("updated_at", { ascending: false }),
+    ]);
+
+  const athleteMap = new Map((athletes ?? []).map((a) => [a.id, a.full_name]));
+  const eventMap = new Map((events ?? []).map((e) => [e.id, e.display_name]));
+
+  return (
+    <div className="space-y-6">
+      <section className="rounded-xl border border-slate-200 bg-white p-6">
+        <h2 className="mb-1 text-lg font-bold text-slate-900">
+          Tetapkan Target &amp; Limit Semester (FR-09)
+        </h2>
+        <p className="mb-4 text-xs text-slate-500">
+          Semester Aktif: {activeSemester.name} • Dipisahkan per ukuran kolam 50m (LCM) &amp; 25m (SCM).
+        </p>
+        <TargetForm
+          semesterId={activeSemester.id}
+          athletes={athletes ?? []}
+          events={events ?? []}
+        />
+      </section>
+
+      <section className="rounded-xl border border-slate-200 bg-white p-6">
+        <h2 className="mb-4 text-lg font-bold text-slate-900">
+          Daftar Target Semester ({targets?.length ?? 0})
+        </h2>
+
+        {!targets?.length ? (
+          <p className="text-sm text-slate-500">Belum ada target tercatat di semester ini.</p>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-sm">
+              <thead className="border-b border-slate-200 text-xs uppercase text-slate-600">
+                <tr>
+                  <th className="py-3 pr-4">Atlet &amp; Nomor</th>
+                  <th className="py-3 pr-4">Kolam</th>
+                  <th className="py-3 pr-4">Awal</th>
+                  <th className="py-3 pr-4">Target / Limit</th>
+                  <th className="py-3 pr-4">Terbaik (Δt)</th>
+                  <th className="py-3 pr-4">Evaluasi Otomatis</th>
+                  <th className="py-3">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {targets.map((t) => {
+                  const evalRes = evaluateTargetStatus({
+                    initialMs: t.initial_time_ms,
+                    targetMs: t.target_time_ms,
+                    limitMs: t.competition_limit_ms,
+                    bestMs: t.best_time_ms,
+                  });
+                  return (
+                    <tr key={t.id} className="align-top">
+                      <td className="py-3 pr-4">
+                        <p className="font-semibold text-slate-900">
+                          {athleteMap.get(t.athlete_id) ?? t.athlete_id}
+                        </p>
+                        <p className="text-xs text-slate-600">
+                          {eventMap.get(t.swim_event_id) ?? t.swim_event_id}
+                        </p>
+                      </td>
+                      <td className="py-3 pr-4">
+                        <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-800">
+                          {t.pool_course === "lcm_50m" ? "50m LCM" : "25m SCM"}
+                        </span>
+                      </td>
+                      <td className="py-3 pr-4 font-mono text-slate-800">
+                        {formatMsToSwimTime(t.initial_time_ms)}
+                      </td>
+                      <td className="py-3 pr-4 font-mono text-slate-800">
+                        <p>{formatMsToSwimTime(t.target_time_ms)}</p>
+                        {t.competition_limit_ms && (
+                          <p className="text-xs text-slate-500">
+                            Limit: {formatMsToSwimTime(t.competition_limit_ms)}
+                          </p>
+                        )}
+                      </td>
+                      <td className="py-3 pr-4 font-mono">
+                        <p className="font-bold text-slate-900">
+                          {formatMsToSwimTime(t.best_time_ms)}
+                        </p>
+                        {evalRes.deltaMs !== null && (
+                          <p
+                            className={`text-xs font-bold ${
+                              evalRes.deltaMs < 0
+                                ? "text-emerald-700"
+                                : evalRes.deltaMs > 0
+                                  ? "text-red-700"
+                                  : "text-slate-500"
+                            }`}
+                          >
+                            {formatDeltaMs(evalRes.deltaMs)}
+                          </p>
+                        )}
+                      </td>
+                      <td className="py-3 pr-4">
+                        <div className="flex flex-wrap gap-1.5">
+                          <span
+                            className={`rounded-full px-2.5 py-1 text-xs font-semibold ${TONE_CLASS[evalRes.tone]}`}
+                          >
+                            {evalRes.label}
+                          </span>
+                          {evalRes.isNewPb && (
+                            <span className="rounded-full bg-blue-700 px-2 py-1 text-xs font-bold text-white">
+                              PB Baru
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="py-3">
+                        <form action={deleteSemesterTargetAction}>
+                          <input type="hidden" name="id" value={t.id} />
+                          <button
+                            type="submit"
+                            className="min-h-12 rounded-lg border border-red-300 bg-red-50 px-3 text-xs font-semibold text-red-800 hover:bg-red-100"
+                          >
+                            Hapus
+                          </button>
+                        </form>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
