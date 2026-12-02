@@ -5,7 +5,12 @@ import {
 } from "@/app/actions/admin";
 import { CreateSemesterForm } from "./CreateSemesterForm";
 
-export default async function AdminSemestersPage() {
+export default async function AdminSemestersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ err?: string }>;
+}) {
+  const { err } = await searchParams;
   const supabase = await createClient();
   const { data: semesters } = await supabase
     .from("semesters")
@@ -14,6 +19,15 @@ export default async function AdminSemestersPage() {
 
   return (
     <div className="space-y-6">
+      {err && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+        >
+          {err}
+        </div>
+      )}
+
       <section className="rounded-xl border border-slate-200 bg-white p-6">
         <h2 className="mb-4 text-lg font-bold text-slate-900">
           Tambah Periode Semester (FR-03)

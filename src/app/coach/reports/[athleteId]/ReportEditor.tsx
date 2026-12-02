@@ -4,6 +4,7 @@ import { useState, useTransition } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { saveSemesterReportAction } from "@/app/actions/reports";
+import { parseAnthropometryInput } from "@/lib/domain";
 import {
   PHYSICAL_MENTAL_FIELDS,
   RACE_MECHANICS_FIELDS,
@@ -124,13 +125,23 @@ export function ReportEditor({
 
   const isLocked = status === "published" || !isReportOpen;
 
-  function parseOptionalPositive(val: string): number | null {
-    if (!val.trim()) return null;
-    const n = Number(val);
-    return Number.isFinite(n) && n > 0 ? n : null;
-  }
-
   function submit(targetStatus: ReportStatusType) {
+    const hRes = parseAnthropometryInput(heightCm, "Tinggi badan (cm)");
+    if (!hRes.ok) {
+      setMsg({ type: "err", text: hRes.error });
+      return;
+    }
+    const wRes = parseAnthropometryInput(weightKg, "Berat badan (kg)");
+    if (!wRes.ok) {
+      setMsg({ type: "err", text: wRes.error });
+      return;
+    }
+    const aRes = parseAnthropometryInput(armSpanCm, "Rentang lengan (cm)");
+    if (!aRes.ok) {
+      setMsg({ type: "err", text: aRes.error });
+      return;
+    }
+
     if (
       targetStatus === "published" &&
       !window.confirm(
@@ -146,9 +157,9 @@ export function ReportEditor({
         semesterId,
         athleteId,
         ageGroupKu,
-        heightCm: parseOptionalPositive(heightCm),
-        weightKg: parseOptionalPositive(weightKg),
-        armSpanCm: parseOptionalPositive(armSpanCm),
+        heightCm: hRes.value,
+        weightKg: wRes.value,
+        armSpanCm: aRes.value,
         raceMechanicsScores: raceScores,
         strokeMasteryScores: strokeScores,
         physicalMentalScores: physScores,
@@ -261,6 +272,7 @@ export function ReportEditor({
               type="number"
               step="0.1"
               min="1"
+              max="300"
               disabled={isLocked}
               value={heightCm}
               onChange={(e) => setHeightCm(e.target.value)}
@@ -277,6 +289,7 @@ export function ReportEditor({
               type="number"
               step="0.1"
               min="1"
+              max="300"
               disabled={isLocked}
               value={weightKg}
               onChange={(e) => setWeightKg(e.target.value)}
@@ -293,6 +306,7 @@ export function ReportEditor({
               type="number"
               step="0.1"
               min="1"
+              max="300"
               disabled={isLocked}
               value={armSpanCm}
               onChange={(e) => setArmSpanCm(e.target.value)}

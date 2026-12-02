@@ -2,7 +2,12 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { unpublishReportAction } from "@/app/actions/reports";
 
-export default async function AdminReportsPage() {
+export default async function AdminReportsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ err?: string }>;
+}) {
+  const { err } = await searchParams;
   const supabase = await createClient();
 
   const { data: activeSemester } = await supabase
@@ -32,6 +37,15 @@ export default async function AdminReportsPage() {
 
   return (
     <div className="space-y-6">
+      {err && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+        >
+          {err}
+        </div>
+      )}
+
       <section className="rounded-xl border border-slate-200 bg-white p-6">
         <h2 className="mb-1 text-lg font-bold text-slate-900">
           Kontrol Publikasi &amp; Unpublish E-Rapor (FR-14)

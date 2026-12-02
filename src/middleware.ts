@@ -1,13 +1,7 @@
 import { createServerClient, type CookieOptions } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
+import { ROLE_HOME } from "@/lib/domain";
 import type { Database, UserRole } from "@/types/database";
-
-const ROLE_HOME: Record<UserRole, string> = {
-  owner: "/owner",
-  admin: "/admin",
-  coach: "/coach",
-  parent: "/parent",
-};
 
 const ROLE_PREFIXES: { prefix: string; role: UserRole }[] = [
   { prefix: "/owner", role: "owner" },

@@ -83,6 +83,45 @@ export function buildSplitsFromCumulative(
   return { ok: true, splits };
 }
 
+/** Jumlah input split 50m untuk tepi kolam (hanya untuk nomor 100m s/d 400m). */
+export function getSplitCountForDistance(distanceM: number | null | undefined): number {
+  if (!distanceM || distanceM < 100 || distanceM > 400) return 0;
+  return distanceM / 50;
+}
+
+/** Validasi daftar Cumulative Split terhadap jarak lomba dan Waktu Akhir. */
+export function validateTrialSplitsAndFinalTime(params: {
+  distanceM: number;
+  resultTimeMs: number;
+  cumulativeSplitMs: number[];
+}): { ok: true; splits: SplitItem[] } | { ok: false; error: string } {
+  const { distanceM, resultTimeMs, cumulativeSplitMs } = params;
+  if (cumulativeSplitMs.length === 0) {
+    return { ok: true, splits: [] };
+  }
+
+  const expectedCount = distanceM / 50;
+  if (distanceM < 100 || cumulativeSplitMs.length !== expectedCount) {
+    return {
+      ok: false,
+      error: `Nomor ${distanceM}m membutuhkan tepat ${expectedCount} catatan split 50m.`,
+    };
+  }
+
+  const splitRes = buildSplitsFromCumulative(cumulativeSplitMs);
+  if (!splitRes.ok) return splitRes;
+
+  const lastSplitMs = cumulativeSplitMs[cumulativeSplitMs.length - 1];
+  if (lastSplitMs !== resultTimeMs) {
+    return {
+      ok: false,
+      error: `Split kumulatif terakhir (${formatMsToSwimTime(lastSplitMs)}) harus sama dengan Catatan Waktu Akhir (${formatMsToSwimTime(resultTimeMs)}).`,
+    };
+  }
+
+  return splitRes;
+}
+
 export interface TargetEvaluation {
   label: string;
   tone: "slate" | "emerald" | "blue" | "amber" | "red";

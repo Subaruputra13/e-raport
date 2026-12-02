@@ -4,10 +4,13 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveTimeTrialAction } from "@/app/actions/coach";
 import { SwimTimeInput } from "@/components/SwimTimeInput";
+import { getTodayJakarta } from "@/lib/domain";
 import {
   buildSplitsFromCumulative,
   formatMsToSwimTime,
+  getSplitCountForDistance,
   parseSwimTimeToMs,
+  validateTrialSplitsAndFinalTime,
 } from "@/lib/swim-time";
 import type {
   PoolCourseType,
@@ -52,7 +55,7 @@ export function TimeTrialForm({
   events: EventOption[];
 }) {
   const router = useRouter();
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getTodayJakarta();
   const storageKey = `sf-winner:tt-draft:${semesterId}`;
 
   const [athleteId, setAthleteId] = useState(athletes[0]?.id ?? "");
@@ -64,7 +67,9 @@ export function TimeTrialForm({
   const [resultStatus, setResultStatus] = useState<TrialResultStatusType>("valid");
   const [resultTime, setResultTime] = useState("");
   const [dqReason, setDqReason] = useState("");
-  const [cumulativeSplits, setCumulativeSplits] = useState<string[]>([]);
+  const [cumulativeSplits, setCumulativeSplits] = useState<string[]>(() =>
+    Array.from({ length: getSplitCountForDistance(events[0]?.distance_m) }, () => "")
+  );
   const [notes, setNotes] = useState("");
   const [hasDraft, setHasDraft] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
@@ -77,11 +82,10 @@ export function TimeTrialForm({
   );
 
   // Jumlah split 50m hanya untuk nomor >= 100m (maks 8 split = 400m untuk input tepi kolam; 800/1500 opsional)
-  const splitCount = useMemo(() => {
-    const dist = selectedEvent?.distance_m ?? 50;
-    if (dist < 100 || dist > 400) return 0;
-    return dist / 50;
-  }, [selectedEvent]);
+  const splitCount = useMemo(
+    () => getSplitCountForDistance(selectedEvent?.distance_m),
+    [selectedEvent]
+  );
 
   // Pulihkan draf lokal & pantau status online/offline (NFR 1)
   useEffect(() => {
@@ -104,7 +108,12 @@ export function TimeTrialForm({
         if (d.resultStatus) setResultStatus(d.resultStatus);
         setResultTime(d.resultTime ?? "");
         setDqReason(d.dqReason ?? "");
-        setCumulativeSplits(Array.isArray(d.cumulativeSplits) ? d.cumulativeSplits : []);
+        const draftEvent = events.find((ev) => ev.id === (d.swimEventId || events[0]?.id));
+        const draftSplitLen = getSplitCountForDistance(draftEvent?.distance_m);
+        const savedSplits = Array.isArray(d.cumulativeSplits) ? d.cumulativeSplits : [];
+        setCumulativeSplits(
+          Array.from({ length: draftSplitLen }, (_, i) => savedSplits[i] ?? "")
+        );
         setNotes(d.notes ?? "");
         setHasDraft(true);
       }
@@ -117,13 +126,6 @@ export function TimeTrialForm({
       window.removeEventListener("offline", onOffline);
     };
   }, [storageKey]);
-
-  // Sesuaikan panjang array split saat nomor lomba berubah
-  useEffect(() => {
-    setCumulativeSplits((prev) =>
-      Array.from({ length: splitCount }, (_, i) => prev[i] ?? "")
-    );
-  }, [splitCount]);
 
   // Auto-save setiap perubahan input hasil/alasan/split ke localStorage
   useEffect(() => {
@@ -174,15 +176,14 @@ export function TimeTrialForm({
   }, [splitCount, cumulativeSplits]);
 
   function handleSplitChange(idx: number, val: string) {
-    setCumulativeSplits((prev) => {
-      const next = [...prev];
-      next[idx] = val;
-      // Jika pelatih mengisi split terakhir, otomatis salin ke waktu akhir bila masih kosong
-      if (idx === splitCount - 1 && val && !resultTime) {
-        setResultTime(val);
-      }
-      return next;
-    });
+    const prevLast = cumulativeSplits[splitCount - 1] ?? "";
+    const next = [...cumulativeSplits];
+    next[idx] = val;
+    setCumulativeSplits(next);
+
+    if (idx === splitCount - 1 && (resultTime === "" || resultTime === prevLast)) {
+      setResultTime(val);
+    }
   }
 
   function clearLocalDraft() {
@@ -220,7 +221,11 @@ export function TimeTrialForm({
           return;
         }
         cumulativeMs = parsed as number[];
-        const check = buildSplitsFromCumulative(cumulativeMs);
+        const check = validateTrialSplitsAndFinalTime({
+          distanceM: selectedEvent?.distance_m ?? 50,
+          resultTimeMs,
+          cumulativeSplitMs: cumulativeMs,
+        });
         if (!check.ok) {
           setMsg({ type: "err", text: check.error });
           return;
@@ -341,7 +346,15 @@ export function TimeTrialForm({
           <select
             id="tt_event"
             value={swimEventId}
-            onChange={(e) => setSwimEventId(e.target.value)}
+            onChange={(e) => {
+              const nextId = e.target.value;
+              setSwimEventId(nextId);
+              const nextEv = events.find((ev) => ev.id === nextId);
+              const nextLen = getSplitCountForDistance(nextEv?.distance_m);
+              setCumulativeSplits((prev) =>
+                Array.from({ length: nextLen }, (_, i) => prev[i] ?? "")
+              );
+            }}
             required
             className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base"
           >

@@ -5,7 +5,12 @@ import { toggleUserActiveAction } from "@/app/actions/admin";
 import { CreateUserForm } from "./CreateUserForm";
 import { ResetPasswordInline } from "./ResetPasswordInline";
 
-export default async function AdminUsersPage() {
+export default async function AdminUsersPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ err?: string }>;
+}) {
+  const { err } = await searchParams;
   const { userId: currentAdminId } = await requireAuth(["admin"]);
   const supabase = await createClient();
   const admin = createAdminClient();
@@ -25,6 +30,15 @@ export default async function AdminUsersPage() {
 
   return (
     <div className="space-y-6">
+      {err && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+        >
+          {err}
+        </div>
+      )}
+
       <section className="rounded-xl border border-slate-200 bg-white p-6">
         <h2 className="mb-4 text-lg font-bold text-slate-900">
           Buat Akun Baru (FR-01)

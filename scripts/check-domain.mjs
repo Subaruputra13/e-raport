@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
 import {
+  buildCredentialWaMessage,
   buildWhatsAppUrl,
   calculateKuGroup,
   getCommitmentStatus,
+  getTodayJakarta,
   normalizeWaPhone,
+  parseAnthropometryInput,
 } from "../src/lib/domain.ts";
 import {
   buildSplitsFromCumulative,
@@ -11,7 +14,9 @@ import {
   formatDeltaMs,
   formatDigitsToSwimTime,
   formatMsToSwimTime,
+  getSplitCountForDistance,
   parseSwimTimeToMs,
+  validateTrialSplitsAndFinalTime,
 } from "../src/lib/swim-time.ts";
 
 // KU boundaries (PRD Section 4.1)
@@ -81,6 +86,45 @@ assert.equal(
 assert.equal(
   evaluateTargetStatus({ initialMs: 35000, targetMs: 33000, limitMs: 34000, bestMs: 35200 }).label,
   "Perlu Evaluasi Khusus"
+);
+
+// Tanggal WIB pada sesi latihan pagi (22:30 UTC = 05:30 WIB keesokan harinya)
+assert.equal(getTodayJakarta(new Date("2026-08-09T22:30:00Z")), "2026-08-10");
+
+// Pesan WA menyertakan portalUrl
+assert.ok(
+  buildCredentialWaMessage({
+    fullName: "Budi",
+    email: "budi@sfwinner.id",
+    tempPassword: "Password123!",
+    roleLabel: "Pelatih",
+    portalUrl: "https://rapor.sfwinner.id",
+  }).includes("https://rapor.sfwinner.id")
+);
+
+// Validasi antropometri (titik, koma, dan batas > 300 ditolak)
+assert.deepEqual(parseAnthropometryInput("158,5", "Tinggi"), { ok: true, value: 158.5 });
+assert.equal(parseAnthropometryInput("1585", "Tinggi").ok, false);
+assert.equal(parseAnthropometryInput("-5", "Berat").ok, false);
+
+// Konsistensi split kumulatif vs Waktu Akhir (mencegah bug 00:00.01)
+assert.equal(getSplitCountForDistance(50), 0);
+assert.equal(getSplitCountForDistance(200), 4);
+assert.equal(
+  validateTrialSplitsAndFinalTime({
+    distanceM: 100,
+    resultTimeMs: 10,
+    cumulativeSplitMs: [34100, 72900],
+  }).ok,
+  false
+);
+assert.equal(
+  validateTrialSplitsAndFinalTime({
+    distanceM: 100,
+    resultTimeMs: 72900,
+    cumulativeSplitMs: [34100, 72900],
+  }).ok,
+  true
 );
 
 console.log("domain & swim-time checks passed");

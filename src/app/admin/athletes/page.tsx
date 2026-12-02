@@ -3,7 +3,12 @@ import { calculateKuGroup } from "@/lib/domain";
 import { toggleAthleteActiveAction } from "@/app/actions/admin";
 import { CreateAthleteForm } from "./CreateAthleteForm";
 
-export default async function AdminAthletesPage() {
+export default async function AdminAthletesPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ err?: string }>;
+}) {
+  const { err } = await searchParams;
   const supabase = await createClient();
 
   const [{ data: athletes }, { data: activeSemester }] = await Promise.all([
@@ -22,6 +27,15 @@ export default async function AdminAthletesPage() {
 
   return (
     <div className="space-y-6">
+      {err && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+        >
+          {err}
+        </div>
+      )}
+
       <section className="rounded-xl border border-slate-200 bg-white p-6">
         <h2 className="mb-4 text-lg font-bold text-slate-900">
           Tambah Atlet Kelompok Prestasi (FR-04)

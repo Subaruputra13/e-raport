@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
-import { getCommitmentStatus } from "@/lib/domain";
+import { getCommitmentStatus, getTodayJakarta } from "@/lib/domain";
 import type {
   AttendanceStatusType,
   SessionTimeType,
@@ -46,20 +46,9 @@ export default async function CoachAttendancePage({
 
   const sessionList = sessions ?? [];
   const athleteList = athletes ?? [];
-  const sessionIds = sessionList.map((s) => s.id);
-
-  const { data: allAttendances } =
-    sessionIds.length > 0
-      ? await supabase
-          .from("attendances")
-          .select("session_id, athlete_id, status, notes")
-          .in("session_id", sessionIds)
-      : { data: [] };
-
-  const attendanceRows = allAttendances ?? [];
 
   // Tentukan sesi yang sedang dibuka
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getTodayJakarta();
   const selectedSession = requestedSessionId
     ? sessionList.find((s) => s.id === requestedSessionId) ?? null
     : sessionList.find(
@@ -68,6 +57,18 @@ export default async function CoachAttendancePage({
           s.session_time === "sore" &&
           s.category === "pool"
       ) ?? null;
+
+  const [{ data: selectedAttendances }, { data: summaries }] = await Promise.all([
+    selectedSession
+      ? supabase
+          .from("attendances")
+          .select("athlete_id, status, notes")
+          .eq("session_id", selectedSession.id)
+      : Promise.resolve({ data: [] }),
+    supabase.rpc("get_semester_attendance_summaries", {
+      p_semester_id: activeSemester.id,
+    }),
+  ]);
 
   const initialDate = selectedSession?.session_date ?? today;
   const initialTime: SessionTimeType = selectedSession?.session_time ?? "sore";
@@ -79,56 +80,26 @@ export default async function CoachAttendancePage({
     { status: AttendanceStatusType; notes: string }
   > = {};
 
-  if (selectedSession) {
-    for (const row of attendanceRows) {
-      if (row.session_id === selectedSession.id) {
-        initialRecords[row.athlete_id] = {
-          status: row.status,
-          notes: row.notes ?? "",
-        };
-      }
-    }
+  for (const row of selectedAttendances ?? []) {
+    initialRecords[row.athlete_id] = {
+      status: row.status,
+      notes: row.notes ?? "",
+    };
   }
 
-  // Hitung rekap komitmen per atlet sejak `join_date` (FR-08 / PRD Section 4.4)
-  const attBySessionAthlete = new Map<string, AttendanceStatusType>();
-  for (const row of attendanceRows) {
-    attBySessionAthlete.set(`${row.session_id}:${row.athlete_id}`, row.status);
-  }
+  // Rekap komitmen per atlet sejak `join_date` dari RPC bebas batas 1.000 baris (FR-08 / Audit #3)
+  const summaryMap = new Map((summaries ?? []).map((s) => [s.athlete_id, s]));
 
   const commitmentRows = athleteList.map((athlete) => {
-    let poolTotal = 0;
-    let poolPresent = 0;
-    let drylandTotal = 0;
-    let drylandPresent = 0;
-    let sick = 0;
-    let permit = 0;
-    let absent = 0;
-
-    for (const s of sessionList) {
-      if (s.session_date < athlete.join_date) continue;
-      if (s.category === "pool") poolTotal += 1;
-      else drylandTotal += 1;
-
-      const st = attBySessionAthlete.get(`${s.id}:${athlete.id}`);
-      if (st === "present") {
-        if (s.category === "pool") poolPresent += 1;
-        else drylandPresent += 1;
-      } else if (st === "sick") {
-        sick += 1;
-      } else if (st === "permit") {
-        permit += 1;
-      } else if (st === "absent") {
-        absent += 1;
-      }
-    }
-
-    const totalScheduled = poolTotal + drylandTotal;
-    const totalPresent = poolPresent + drylandPresent;
-    const percentage =
-      totalScheduled > 0
-        ? Math.round((totalPresent / totalScheduled) * 10000) / 100
-        : 0;
+    const s = summaryMap.get(athlete.id);
+    const poolTotal = s?.pool_total_sessions ?? 0;
+    const poolPresent = s?.pool_present_count ?? 0;
+    const drylandTotal = s?.dryland_total_sessions ?? 0;
+    const drylandPresent = s?.dryland_present_count ?? 0;
+    const sick = s?.sick_count ?? 0;
+    const permit = s?.permit_count ?? 0;
+    const absent = s?.absent_count ?? 0;
+    const percentage = Number(s?.commitment_percentage ?? 0);
 
     return {
       athlete,
@@ -170,6 +141,7 @@ export default async function CoachAttendancePage({
         key={selectedSession?.id ?? "new"}
         semesterId={activeSemester.id}
         athletes={athleteList}
+        sessions={sessionList}
         initialDate={initialDate}
         initialTime={initialTime}
         initialCategory={initialCategory}

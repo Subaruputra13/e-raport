@@ -511,17 +511,33 @@ export type Database = {
         Args: { p_birth_date: string; p_ref_year?: number };
         Returns: string;
       };
-      format_swim_time: {
-        Args: { p_ms: number };
-        Returns: string;
-      };
       get_all_time_pb_ms: {
         Args: {
           p_athlete_id: string;
           p_swim_event_id: string;
           p_pool_course: PoolCourseType;
+          p_exclude_semester_id?: string | null;
         };
         Returns: number | null;
+      };
+      get_semester_attendance_summaries: {
+        Args: { p_semester_id: string };
+        Returns: {
+          athlete_id: string;
+          pool_total_sessions: number;
+          pool_present_count: number;
+          dryland_total_sessions: number;
+          dryland_present_count: number;
+          sick_count: number;
+          permit_count: number;
+          absent_count: number;
+          unrecorded_count: number;
+          commitment_percentage: number;
+        }[];
+      };
+      set_active_semester: {
+        Args: { p_semester_id: string };
+        Returns: undefined;
       };
       get_athlete_attendance_summary: {
         Args: { p_semester_id: string; p_athlete_id: string };

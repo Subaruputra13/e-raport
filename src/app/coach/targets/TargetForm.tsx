@@ -14,10 +14,19 @@ export function TargetForm({
   semesterId,
   athletes,
   events,
+  existingTargets,
 }: {
   semesterId: string;
   athletes: { id: string; full_name: string }[];
   events: { id: string; display_name: string; distance_m: number }[];
+  existingTargets: {
+    athlete_id: string;
+    swim_event_id: string;
+    pool_course: PoolCourseType;
+    initial_time_ms: number;
+    target_time_ms: number;
+    competition_limit_ms: number | null;
+  }[];
 }) {
   const router = useRouter();
   const [athleteId, setAthleteId] = useState(athletes[0]?.id ?? "");
@@ -34,9 +43,30 @@ export function TargetForm({
   useEffect(() => {
     if (!athleteId || !swimEventId) return;
     let cancelled = false;
+
+    const currentTarget = existingTargets.find(
+      (t) =>
+        t.athlete_id === athleteId &&
+        t.swim_event_id === swimEventId &&
+        t.pool_course === poolCourse
+    );
+    if (currentTarget) {
+      setInitialTime(formatMsToSwimTime(currentTarget.initial_time_ms));
+      setTargetTime(formatMsToSwimTime(currentTarget.target_time_ms));
+      setLimitTime(
+        currentTarget.competition_limit_ms
+          ? formatMsToSwimTime(currentTarget.competition_limit_ms)
+          : ""
+      );
+      setPbHint("Target sudah terdaftar di semester ini — silakan ubah lalu simpan.");
+      return;
+    }
+
+    setTargetTime("");
+    setLimitTime("");
     setPbHint("Memeriksa All-Time PB...");
 
-    fetchAllTimePbAction(athleteId, swimEventId, poolCourse)
+    fetchAllTimePbAction(athleteId, swimEventId, poolCourse, semesterId)
       .then(({ pbMs }) => {
         if (cancelled) return;
         if (pbMs != null) {
@@ -44,6 +74,7 @@ export function TargetForm({
           setInitialTime(formatted);
           setPbHint(`Terisi otomatis dari All-Time PB: ${formatted} (dapat diedit)`);
         } else {
+          setInitialTime("");
           setPbHint("Belum ada riwayat PB pada nomor & ukuran kolam ini. Isi manual.");
         }
       })
@@ -54,7 +85,7 @@ export function TargetForm({
     return () => {
       cancelled = true;
     };
-  }, [athleteId, swimEventId, poolCourse]);
+  }, [athleteId, swimEventId, poolCourse, existingTargets, semesterId]);
 
   function handleSubmit(e: React.FormEvent) {
     e.preventDefault();

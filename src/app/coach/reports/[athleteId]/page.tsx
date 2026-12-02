@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { buildWhatsAppUrl, calculateKuGroup } from "@/lib/domain";
+import { buildWhatsAppUrl, calculateKuGroup, getPortalUrl } from "@/lib/domain";
 import {
   buildReportPublishedWaMessage,
   DEFAULT_PHYSICAL_MENTAL,
@@ -73,6 +73,7 @@ export default async function CoachAthleteReportPage({
             parentName: p.full_name,
             athleteName: athlete.full_name,
             semesterName: activeSemester.name,
+            portalUrl: getPortalUrl(),
           })
         ),
       };

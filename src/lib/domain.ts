@@ -1,3 +1,53 @@
+import type { UserRole } from "@/types/database";
+
+export const ROLE_HOME: Record<UserRole, string> = {
+  owner: "/owner",
+  admin: "/admin",
+  coach: "/coach",
+  parent: "/parent",
+};
+
+export const ROLE_LABEL: Record<UserRole, string> = {
+  owner: "Owner",
+  admin: "Admin",
+  coach: "Pelatih",
+  parent: "Orang Tua",
+};
+
+/** Tanggal hari ini YYYY-MM-DD dalam zona waktu Asia/Jakarta (WIB) agar latihan pagi < 07:00 tidak mundur ke kemarin. */
+export function getTodayJakarta(now: Date = new Date()): string {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(now);
+}
+
+/** Ambil URL dasar portal dari env publik (tanpa garis miring penutup). */
+export function getPortalUrl(): string | undefined {
+  const url = process.env.NEXT_PUBLIC_APP_URL?.trim();
+  return url ? url.replace(/\/+$/, "") : undefined;
+}
+
+/** Validasi input tinggi/berat/rentang lengan (opsional, mendukung koma/titik, rentang > 0 s/d 300). */
+export function parseAnthropometryInput(
+  raw: string | number | null | undefined,
+  fieldLabel: string
+): { ok: true; value: number | null } | { ok: false; error: string } {
+  if (raw === null || raw === undefined) return { ok: true, value: null };
+  const trimmed = String(raw).trim().replace(",", ".");
+  if (!trimmed) return { ok: true, value: null };
+  const num = Number(trimmed);
+  if (!Number.isFinite(num) || num <= 0 || num > 300) {
+    return {
+      ok: false,
+      error: `${fieldLabel} harus berupa angka antara 0.1 hingga 300.`,
+    };
+  }
+  return { ok: true, value: Math.round(num * 100) / 100 };
+}
+
 /**
  * Klasifikasi Kelompok Umur (KU) Akuatik Indonesia (PRD Section 4.1).
  * Menggunakan selisih tahun kalender tanpa melihat bulan/tanggal lahir.

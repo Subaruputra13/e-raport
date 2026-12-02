@@ -31,11 +31,11 @@ export default async function OwnerHomePage() {
     { data: targets },
     { data: events },
     { data: reports },
+    { data: attendanceSummaries },
   ] = await Promise.all([
     supabase
       .from("athletes")
-      .select("id, full_name, nickname, birth_date, join_date")
-      .eq("is_active", true)
+      .select("id, full_name, nickname, birth_date, join_date, is_active")
       .order("full_name"),
     supabase
       .from("training_sessions")
@@ -50,30 +50,21 @@ export default async function OwnerHomePage() {
       .from("semester_reports")
       .select("id, athlete_id, age_group_ku, commitment_percentage, status, published_at")
       .eq("semester_id", activeSemester.id),
+    supabase.rpc("get_semester_attendance_summaries", {
+      p_semester_id: activeSemester.id,
+    }),
   ]);
 
-  const athleteList = athletes ?? [];
+  const allAthletes = athletes ?? [];
+  const athleteMap = new Map(allAthletes.map((a) => [a.id, a]));
+  const athleteList = allAthletes.filter((a) => a.is_active);
+  const activeAthleteIds = new Set(athleteList.map((a) => a.id));
   const sessionList = sessions ?? [];
   const targetList = targets ?? [];
   const reportList = reports ?? [];
-  const sessionIds = sessionList.map((s) => s.id);
-
-  const { data: attendances } =
-    sessionIds.length > 0
-      ? await supabase
-          .from("attendances")
-          .select("session_id, athlete_id, status")
-          .in("session_id", sessionIds)
-      : { data: [] };
-
-  const athleteMap = new Map(athleteList.map((a) => [a.id, a]));
   const eventMap = new Map((events ?? []).map((e) => [e.id, e.display_name]));
-  const attMap = new Map<string, string>();
-  for (const row of attendances ?? []) {
-    attMap.set(`${row.session_id}:${row.athlete_id}`, row.status);
-  }
 
-  // 1. KPI Kehadiran Air, Darat & Watchlist (< 80%) berbasis join_date
+  // 1. KPI Kehadiran Air, Darat & Watchlist (< 80%) dari RPC bebas batas 1.000 baris
   let sumPoolPct = 0;
   let countPoolEligible = 0;
   let sumDryPct = 0;
@@ -88,47 +79,30 @@ export default async function OwnerHomePage() {
     commitmentPct: number;
   }[] = [];
 
-  for (const a of athleteList) {
-    let poolTotal = 0;
-    let poolPresent = 0;
-    let dryTotal = 0;
-    let dryPresent = 0;
+  for (const row of attendanceSummaries ?? []) {
+    const athlete = athleteMap.get(row.athlete_id);
+    if (!athlete || !athlete.is_active) continue;
 
-    for (const s of sessionList) {
-      if (s.session_date < a.join_date) continue;
-      const present = attMap.get(`${s.id}:${a.id}`) === "present";
-      if (s.category === "pool") {
-        poolTotal += 1;
-        if (present) poolPresent += 1;
-      } else {
-        dryTotal += 1;
-        if (present) dryPresent += 1;
-      }
-    }
-
-    if (poolTotal > 0) {
-      sumPoolPct += (poolPresent / poolTotal) * 100;
+    if (row.pool_total_sessions > 0) {
+      sumPoolPct += (row.pool_present_count / row.pool_total_sessions) * 100;
       countPoolEligible += 1;
     }
-    if (dryTotal > 0) {
-      sumDryPct += (dryPresent / dryTotal) * 100;
+    if (row.dryland_total_sessions > 0) {
+      sumDryPct += (row.dryland_present_count / row.dryland_total_sessions) * 100;
       countDryEligible += 1;
     }
 
-    const totalScheduled = poolTotal + dryTotal;
-    if (totalScheduled > 0) {
-      const commitmentPct =
-        Math.round(((poolPresent + dryPresent) / totalScheduled) * 10000) / 100;
-      if (commitmentPct < 80) {
-        watchlist.push({
-          athlete: a,
-          poolPresent,
-          poolTotal,
-          dryPresent,
-          dryTotal,
-          commitmentPct,
-        });
-      }
+    const totalScheduled = row.pool_total_sessions + row.dryland_total_sessions;
+    const commitmentPct = Number(row.commitment_percentage);
+    if (totalScheduled > 0 && commitmentPct < 80) {
+      watchlist.push({
+        athlete,
+        poolPresent: row.pool_present_count,
+        poolTotal: row.pool_total_sessions,
+        dryPresent: row.dryland_present_count,
+        dryTotal: row.dryland_total_sessions,
+        commitmentPct,
+      });
     }
   }
 
@@ -179,10 +153,13 @@ export default async function OwnerHomePage() {
   const targetHitRate =
     targetList.length > 0 ? (achievedTargets / targetList.length) * 100 : 0;
 
-  // 3. Progres Penerbitan Rapor
-  const publishedCount = reportList.filter((r) => r.status === "published").length;
-  const draftCount = reportList.filter((r) => r.status === "draft").length;
-  const notCreatedCount = Math.max(0, athleteList.length - reportList.length);
+  // 3. Progres Penerbitan Rapor (khusus atlet aktif agar akurat)
+  const activeReports = reportList.filter((r) => activeAthleteIds.has(r.athlete_id));
+  const publishedCount = activeReports.filter((r) => r.status === "published").length;
+  const draftCount = activeReports.filter((r) => r.status === "draft").length;
+  const reportedActiveIds = new Set(activeReports.map((r) => r.athlete_id));
+  const notCreatedCount = athleteList.filter((a) => !reportedActiveIds.has(a.id)).length;
+  const publishedReports = reportList.filter((r) => r.status === "published");
 
   return (
     <AppShell profile={profile} title="Executive Dashboard (Owner)">
@@ -341,15 +318,13 @@ export default async function OwnerHomePage() {
         {/* Rapor Terbit Semester Ini (Read-Only) */}
         <section className="rounded-xl border border-slate-200 bg-white p-6">
           <h2 className="mb-4 text-lg font-bold text-slate-900">
-            E-Rapor Terbit Semester Ini ({publishedCount})
+            E-Rapor Terbit Semester Ini ({publishedReports.length})
           </h2>
-          {publishedCount === 0 ? (
+          {publishedReports.length === 0 ? (
             <p className="text-sm text-slate-500">Belum ada E-Rapor yang dipublikasikan.</p>
           ) : (
             <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {reportList
-                .filter((r) => r.status === "published")
-                .map((r) => (
+              {publishedReports.map((r) => (
                   <div
                     key={r.id}
                     className="flex items-center justify-between gap-3 rounded-xl border border-slate-200 p-4"

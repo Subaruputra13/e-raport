@@ -1,7 +1,9 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireAuth } from "@/lib/auth";
+import { parseAnthropometryInput } from "@/lib/domain";
 import { createClient } from "@/lib/supabase/server";
 import type {
   Json,
@@ -68,6 +70,13 @@ export async function saveSemesterReportAction(
     return { ok: false, error: "Seluruh skor rubrik harus bilangan bulat 1–5." };
   }
 
+  const hCheck = parseAnthropometryInput(payload.heightCm, "Tinggi badan");
+  if (!hCheck.ok) return { ok: false, error: hCheck.error };
+  const wCheck = parseAnthropometryInput(payload.weightKg, "Berat badan");
+  if (!wCheck.ok) return { ok: false, error: wCheck.error };
+  const aCheck = parseAnthropometryInput(payload.armSpanCm, "Rentang lengan");
+  if (!aCheck.ok) return { ok: false, error: aCheck.error };
+
   const supabase = await createClient();
 
   const { data: saved, error } = await supabase
@@ -78,9 +87,9 @@ export async function saveSemesterReportAction(
         athlete_id: payload.athleteId,
         coach_id: userId,
         age_group_ku: payload.ageGroupKu || "-",
-        height_cm: payload.heightCm,
-        weight_kg: payload.weightKg,
-        arm_span_cm: payload.armSpanCm,
+        height_cm: hCheck.value,
+        weight_kg: wCheck.value,
+        arm_span_cm: aCheck.value,
         race_mechanics_scores: payload.raceMechanicsScores as unknown as Json,
         stroke_mastery_scores: payload.strokeMasteryScores as unknown as Json,
         physical_mental_scores: payload.physicalMentalScores as unknown as Json,
@@ -121,10 +130,14 @@ export async function unpublishReportAction(formData: FormData) {
   if (!reportId) return;
 
   const supabase = await createClient();
-  await supabase
+  const { error } = await supabase
     .from("semester_reports")
     .update({ status: "draft" })
     .eq("id", reportId);
+
+  if (error) {
+    redirect(`/admin/reports?err=${encodeURIComponent(error.message)}`);
+  }
 
   revalidatePath("/admin/reports");
   revalidatePath("/coach/reports");

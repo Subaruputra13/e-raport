@@ -15,7 +15,12 @@ const TONE_CLASS = {
   red: "bg-red-100 text-red-900",
 };
 
-export default async function CoachTargetsPage() {
+export default async function CoachTargetsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ err?: string }>;
+}) {
+  const { err } = await searchParams;
   const supabase = await createClient();
 
   const { data: activeSemester } = await supabase
@@ -36,8 +41,7 @@ export default async function CoachTargetsPage() {
     await Promise.all([
       supabase
         .from("athletes")
-        .select("id, full_name")
-        .eq("is_active", true)
+        .select("id, full_name, is_active")
         .order("full_name"),
       supabase
         .from("swim_events")
@@ -50,11 +54,25 @@ export default async function CoachTargetsPage() {
         .order("updated_at", { ascending: false }),
     ]);
 
-  const athleteMap = new Map((athletes ?? []).map((a) => [a.id, a.full_name]));
+  const athleteMap = new Map(
+    (athletes ?? []).map((a) => [
+      a.id,
+      a.is_active ? a.full_name : `${a.full_name} (Nonaktif)`,
+    ])
+  );
   const eventMap = new Map((events ?? []).map((e) => [e.id, e.display_name]));
 
   return (
     <div className="space-y-6">
+      {err && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+        >
+          {err}
+        </div>
+      )}
+
       <section className="rounded-xl border border-slate-200 bg-white p-6">
         <h2 className="mb-1 text-lg font-bold text-slate-900">
           Tetapkan Target &amp; Limit Semester (FR-09)
@@ -64,8 +82,9 @@ export default async function CoachTargetsPage() {
         </p>
         <TargetForm
           semesterId={activeSemester.id}
-          athletes={athletes ?? []}
+          athletes={(athletes ?? []).filter((a) => a.is_active)}
           events={events ?? []}
+          existingTargets={targets ?? []}
         />
       </section>
 

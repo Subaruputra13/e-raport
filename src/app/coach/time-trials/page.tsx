@@ -4,7 +4,12 @@ import { formatMsToSwimTime } from "@/lib/swim-time";
 import type { SplitItem } from "@/types/database";
 import { TimeTrialForm } from "./TimeTrialForm";
 
-export default async function CoachTimeTrialsPage() {
+export default async function CoachTimeTrialsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ err?: string }>;
+}) {
+  const { err } = await searchParams;
   const supabase = await createClient();
 
   const { data: activeSemester } = await supabase
@@ -25,8 +30,7 @@ export default async function CoachTimeTrialsPage() {
     await Promise.all([
       supabase
         .from("athletes")
-        .select("id, full_name")
-        .eq("is_active", true)
+        .select("id, full_name, is_active")
         .order("full_name"),
       supabase
         .from("swim_events")
@@ -41,11 +45,25 @@ export default async function CoachTimeTrialsPage() {
         .limit(50),
     ]);
 
-  const athleteMap = new Map((athletes ?? []).map((a) => [a.id, a.full_name]));
+  const athleteMap = new Map(
+    (athletes ?? []).map((a) => [
+      a.id,
+      a.is_active ? a.full_name : `${a.full_name} (Nonaktif)`,
+    ])
+  );
   const eventMap = new Map((events ?? []).map((e) => [e.id, e.display_name]));
 
   return (
     <div className="space-y-6">
+      {err && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+        >
+          {err}
+        </div>
+      )}
+
       <section className="rounded-xl border border-slate-200 bg-white p-6">
         <h2 className="mb-1 text-lg font-bold text-slate-900">
           Input Time Trial &amp; Kejuaraan Resmi (FR-10 &amp; FR-11)
@@ -55,7 +73,7 @@ export default async function CoachTimeTrialsPage() {
         </p>
         <TimeTrialForm
           semesterId={activeSemester.id}
-          athletes={athletes ?? []}
+          athletes={(athletes ?? []).filter((a) => a.is_active)}
           events={events ?? []}
         />
       </section>

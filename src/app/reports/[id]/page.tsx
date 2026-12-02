@@ -94,6 +94,15 @@ export default async function OfficialReportPdfPage({
   }));
 
   const commitment = getCommitmentStatus(Number(report.commitment_percentage));
+  const totalScheduledSessions =
+    report.pool_total_sessions + report.dryland_total_sessions;
+  const totalAccountedSessions =
+    report.pool_present_count +
+    report.dryland_present_count +
+    report.sick_count +
+    report.permit_count +
+    report.absent_count;
+  const unrecordedSessions = Math.max(0, totalScheduledSessions - totalAccountedSessions);
 
   return (
     <div className="min-h-screen bg-slate-100 py-6 print:bg-white print:py-0">
@@ -120,40 +129,14 @@ export default async function OfficialReportPdfPage({
         {/* Kop & Logo Klub */}
         <header className="flex items-center justify-between border-b-2 border-blue-900 pb-4">
           <div className="flex items-center gap-3">
-            <svg
-              width="52"
-              height="52"
-              viewBox="0 0 64 64"
-              aria-hidden="true"
-              className="shrink-0"
-            >
-              <circle cx="32" cy="32" r="30" fill="#1e3a8a" />
-              <path
-                d="M14 38c6-5 12-5 18 0s12 5 18 0"
-                fill="none"
-                stroke="#38bdf8"
-                strokeWidth="4"
-                strokeLinecap="round"
-              />
-              <path
-                d="M14 46c6-5 12-5 18 0s12 5 18 0"
-                fill="none"
-                stroke="#ffffff"
-                strokeWidth="3"
-                strokeLinecap="round"
-              />
-              <text
-                x="32"
-                y="29"
-                textAnchor="middle"
-                fill="#ffffff"
-                fontSize="16"
-                fontWeight="800"
-                fontFamily="sans-serif"
-              >
-                SFW
-              </text>
-            </svg>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img
+              src="/logo-swim.png"
+              alt="Logo SF Winner Swimming Club"
+              width={56}
+              height={56}
+              className="h-14 w-14 shrink-0 object-contain"
+            />
             <div>
               <p className="text-xs font-bold uppercase tracking-widest text-blue-800">
                 SF Winner Swimming Club
@@ -239,6 +222,11 @@ export default async function OfficialReportPdfPage({
               <p className="mt-0.5 font-mono text-sm font-bold text-slate-900">
                 {report.sick_count} / {report.permit_count} / {report.absent_count}
               </p>
+              {unrecordedSessions > 0 && (
+                <p className="mt-0.5 text-[10px] text-slate-500">
+                  Belum tercatat: {unrecordedSessions} sesi
+                </p>
+              )}
             </div>
             <div className="rounded-lg border border-blue-200 bg-blue-50 p-2.5">
               <p className="text-blue-800">Total Komitmen</p>

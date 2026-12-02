@@ -2,21 +2,24 @@ import { createClient } from "@/lib/supabase/server";
 import { deleteParentAthleteAction } from "@/app/actions/admin";
 import { CreateRelationForm } from "./CreateRelationForm";
 
-export default async function AdminRelationsPage() {
+export default async function AdminRelationsPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ err?: string }>;
+}) {
+  const { err } = await searchParams;
   const supabase = await createClient();
 
   const [{ data: parents }, { data: athletes }, { data: relations }] =
     await Promise.all([
       supabase
         .from("profiles")
-        .select("id, full_name")
+        .select("id, full_name, is_active")
         .eq("role", "parent")
-        .eq("is_active", true)
         .order("full_name"),
       supabase
         .from("athletes")
-        .select("id, full_name")
-        .eq("is_active", true)
+        .select("id, full_name, is_active")
         .order("full_name"),
       supabase
         .from("parent_athletes")
@@ -24,18 +27,37 @@ export default async function AdminRelationsPage() {
         .order("created_at", { ascending: false }),
     ]);
 
-  const parentMap = new Map((parents ?? []).map((p) => [p.id, p.full_name]));
-  const athleteMap = new Map((athletes ?? []).map((a) => [a.id, a.full_name]));
+  const parentMap = new Map(
+    (parents ?? []).map((p) => [
+      p.id,
+      p.is_active ? p.full_name : `${p.full_name} (Nonaktif)`,
+    ])
+  );
+  const athleteMap = new Map(
+    (athletes ?? []).map((a) => [
+      a.id,
+      a.is_active ? a.full_name : `${a.full_name} (Nonaktif)`,
+    ])
+  );
 
   return (
     <div className="space-y-6">
+      {err && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-300 bg-red-50 px-4 py-3 text-sm font-medium text-red-800"
+        >
+          {err}
+        </div>
+      )}
+
       <section className="rounded-xl border border-slate-200 bg-white p-6">
         <h2 className="mb-4 text-lg font-bold text-slate-900">
           Hubungkan Orang Tua &amp; Atlet (FR-05)
         </h2>
         <CreateRelationForm
-          parents={parents ?? []}
-          athletes={athletes ?? []}
+          parents={(parents ?? []).filter((p) => p.is_active)}
+          athletes={(athletes ?? []).filter((a) => a.is_active)}
         />
       </section>
 

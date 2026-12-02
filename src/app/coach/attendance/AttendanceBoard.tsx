@@ -2,7 +2,10 @@
 
 import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { saveAttendanceSessionAction } from "@/app/actions/coach";
+import {
+  fetchAttendanceRecordsBySessionAction,
+  saveAttendanceSessionAction,
+} from "@/app/actions/coach";
 import type {
   AttendanceStatusType,
   SessionTimeType,
@@ -14,6 +17,14 @@ export interface AthleteItem {
   full_name: string;
   nickname: string | null;
   join_date: string;
+}
+
+export interface SessionMetaItem {
+  id: string;
+  session_date: string;
+  session_time: SessionTimeType;
+  category: TrainingCategoryType;
+  topic_notes: string | null;
 }
 
 interface RecordEntry {
@@ -68,6 +79,7 @@ function draftKey(
 export function AttendanceBoard({
   semesterId,
   athletes,
+  sessions,
   initialDate,
   initialTime,
   initialCategory,
@@ -76,6 +88,7 @@ export function AttendanceBoard({
 }: {
   semesterId: string;
   athletes: AthleteItem[];
+  sessions: SessionMetaItem[];
   initialDate: string;
   initialTime: SessionTimeType;
   initialCategory: TrainingCategoryType;
@@ -89,6 +102,7 @@ export function AttendanceBoard({
   const [topicNotes, setTopicNotes] = useState(initialTopicNotes);
   const [entries, setEntries] = useState<Record<string, RecordEntry>>(initialRecords);
   const [hasLocalDraft, setHasLocalDraft] = useState(false);
+  const [isLoadingSession, setIsLoadingSession] = useState(false);
   const [isOnline, setIsOnline] = useState(true);
   const [saveMsg, setSaveMsg] = useState<{ type: "ok" | "err"; text: string } | null>(
     null
@@ -115,8 +129,10 @@ export function AttendanceBoard({
     };
   }, []);
 
-  // Pulihkan draf lokal bila ada untuk kombinasi sesi aktif
+  // Pulihkan draf lokal atau muat sesi tersimpan dari DB saat berpindah tab/tanggal
   useEffect(() => {
+    let cancelled = false;
+
     try {
       const raw = localStorage.getItem(currentKey);
       if (raw) {
@@ -124,12 +140,15 @@ export function AttendanceBoard({
         setTopicNotes(parsed.topicNotes ?? "");
         setEntries(parsed.entries ?? {});
         setHasLocalDraft(true);
+        setIsLoadingSession(false);
         return;
       }
     } catch {
-      // Abaikan jika storage korup / diblokir browser
+      // Abaikan jika storage diblokir browser
     }
+
     setHasLocalDraft(false);
+
     if (
       sessionDate === initialDate &&
       sessionTime === initialTime &&
@@ -137,15 +156,47 @@ export function AttendanceBoard({
     ) {
       setTopicNotes(initialTopicNotes);
       setEntries(initialRecords);
-    } else {
+      setIsLoadingSession(false);
+      return;
+    }
+
+    const existing = sessions.find(
+      (s) =>
+        s.session_date === sessionDate &&
+        s.session_time === sessionTime &&
+        s.category === category
+    );
+
+    if (!existing) {
       setTopicNotes("");
       setEntries({});
+      setIsLoadingSession(false);
+      return;
     }
+
+    setTopicNotes(existing.topic_notes ?? "");
+    setIsLoadingSession(true);
+    fetchAttendanceRecordsBySessionAction(existing.id)
+      .then((res) => {
+        if (cancelled) return;
+        setEntries(res.ok ? res.records : {});
+      })
+      .catch(() => {
+        if (!cancelled) setEntries({});
+      })
+      .finally(() => {
+        if (!cancelled) setIsLoadingSession(false);
+      });
+
+    return () => {
+      cancelled = true;
+    };
   }, [
     currentKey,
     sessionDate,
     sessionTime,
     category,
+    sessions,
     initialDate,
     initialTime,
     initialCategory,
@@ -466,14 +517,16 @@ export function AttendanceBoard({
         <button
           type="button"
           onClick={handleSave}
-          disabled={isPending || eligibleAthletes.length === 0}
+          disabled={isPending || isLoadingSession || eligibleAthletes.length === 0}
           className="min-h-12 flex-1 rounded-lg bg-blue-700 px-6 text-base font-bold text-white hover:bg-blue-800 disabled:opacity-60"
         >
-          {isPending
-            ? "Menyimpan..."
-            : saveMsg?.type === "err"
-              ? "Kirim Ulang Absensi"
-              : "Simpan Absensi Sesi"}
+          {isLoadingSession
+            ? "Memuat data sesi..."
+            : isPending
+              ? "Menyimpan..."
+              : saveMsg?.type === "err"
+                ? "Kirim Ulang Absensi"
+                : "Simpan Absensi Sesi"}
         </button>
       </div>
     </div>

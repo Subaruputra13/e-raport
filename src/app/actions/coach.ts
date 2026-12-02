@@ -1,9 +1,10 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireAuth } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { buildSplitsFromCumulative } from "@/lib/swim-time";
+import { validateTrialSplitsAndFinalTime } from "@/lib/swim-time";
 import type {
   AttendanceStatusType,
   Json,
@@ -63,6 +64,22 @@ export async function saveAttendanceSessionAction(
 
   const supabase = await createClient();
 
+  const { data: semester } = await supabase
+    .from("semesters")
+    .select("start_date, end_date")
+    .eq("id", payload.semesterId)
+    .maybeSingle();
+
+  if (!semester) {
+    return { ok: false, error: "Semester tidak ditemukan." };
+  }
+  if (payload.sessionDate < semester.start_date || payload.sessionDate > semester.end_date) {
+    return {
+      ok: false,
+      error: `Tanggal sesi harus berada dalam periode semester (${semester.start_date} s/d ${semester.end_date}).`,
+    };
+  }
+
   const { data: session, error: sessionErr } = await supabase
     .from("training_sessions")
     .upsert(
@@ -110,6 +127,33 @@ export async function saveAttendanceSessionAction(
   };
 }
 
+export async function fetchAttendanceRecordsBySessionAction(
+  sessionId: string
+): Promise<{
+  ok: boolean;
+  records: Record<string, { status: AttendanceStatusType; notes: string }>;
+}> {
+  await requireAuth(["coach", "admin"]);
+  if (!sessionId) return { ok: true, records: {} };
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("attendances")
+    .select("athlete_id, status, notes")
+    .eq("session_id", sessionId);
+
+  if (error || !data) return { ok: false, records: {} };
+
+  const records: Record<string, { status: AttendanceStatusType; notes: string }> = {};
+  for (const row of data) {
+    records[row.athlete_id] = {
+      status: row.status,
+      notes: row.notes ?? "",
+    };
+  }
+  return { ok: true, records };
+}
+
 // ============================================================================
 // FR-09: TARGET SEMESTER & AUTO-FILL ALL-TIME PB
 // ============================================================================
@@ -117,7 +161,8 @@ export async function saveAttendanceSessionAction(
 export async function fetchAllTimePbAction(
   athleteId: string,
   swimEventId: string,
-  poolCourse: PoolCourseType
+  poolCourse: PoolCourseType,
+  excludeSemesterId?: string
 ): Promise<{ pbMs: number | null }> {
   await requireAuth(["coach", "admin"]);
   if (!athleteId || !swimEventId || !VALID_COURSES.includes(poolCourse)) {
@@ -129,6 +174,7 @@ export async function fetchAllTimePbAction(
     p_athlete_id: athleteId,
     p_swim_event_id: swimEventId,
     p_pool_course: poolCourse,
+    p_exclude_semester_id: excludeSemesterId ?? null,
   });
 
   return { pbMs: typeof data === "number" ? data : null };
@@ -196,7 +242,11 @@ export async function deleteSemesterTargetAction(formData: FormData) {
   if (!id) return;
 
   const supabase = await createClient();
-  await supabase.from("semester_targets").delete().eq("id", id);
+  const { error } = await supabase.from("semester_targets").delete().eq("id", id);
+
+  if (error) {
+    redirect(`/coach/targets?err=${encodeURIComponent(error.message)}`);
+  }
 
   revalidatePath("/coach");
   revalidatePath("/coach/targets");
@@ -248,14 +298,30 @@ export async function saveTimeTrialAction(
   let splitsJson: Json = [];
   let dqReason: string | null = null;
 
+  const supabase = await createClient();
+
   if (payload.resultStatus === "valid") {
     if (!Number.isInteger(payload.resultTimeMs) || (payload.resultTimeMs ?? 0) <= 0) {
       return { ok: false, error: "Waktu akhir wajib diisi untuk status Valid." };
     }
-    resultTimeMs = payload.resultTimeMs;
+    resultTimeMs = payload.resultTimeMs as number;
 
     if (payload.cumulativeSplitMs.length > 0) {
-      const splitRes = buildSplitsFromCumulative(payload.cumulativeSplitMs);
+      const { data: ev } = await supabase
+        .from("swim_events")
+        .select("distance_m")
+        .eq("id", payload.swimEventId)
+        .maybeSingle();
+
+      if (!ev) {
+        return { ok: false, error: "Nomor lomba tidak ditemukan." };
+      }
+
+      const splitRes = validateTrialSplitsAndFinalTime({
+        distanceM: ev.distance_m,
+        resultTimeMs,
+        cumulativeSplitMs: payload.cumulativeSplitMs,
+      });
       if (!splitRes.ok) {
         return { ok: false, error: splitRes.error };
       }
@@ -271,7 +337,6 @@ export async function saveTimeTrialAction(
     }
   }
 
-  const supabase = await createClient();
   const { error } = await supabase.from("time_trials").insert({
     semester_id: payload.semesterId,
     athlete_id: payload.athleteId,
@@ -302,7 +367,11 @@ export async function deleteTimeTrialAction(formData: FormData) {
   if (!id) return;
 
   const supabase = await createClient();
-  await supabase.from("time_trials").delete().eq("id", id);
+  const { error } = await supabase.from("time_trials").delete().eq("id", id);
+
+  if (error) {
+    redirect(`/coach/time-trials?err=${encodeURIComponent(error.message)}`);
+  }
 
   revalidatePath("/coach");
   revalidatePath("/coach/targets");

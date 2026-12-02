@@ -94,10 +94,12 @@ export function buildReportPublishedWaMessage(params: {
   parentName: string;
   athleteName: string;
   semesterName: string;
+  portalUrl?: string;
 }): string {
+  const portalLine = params.portalUrl ? `\nPortal: ${params.portalUrl}` : "";
   return [
     `Halo Bapak/Ibu ${params.parentName},`,
     `E-Rapor Evaluasi ${params.semesterName} untuk ananda ${params.athleteName} telah terbit di Portal SF Winner Swimming Club.`,
-    `Silakan login ke portal untuk melihat progres waktu dan mengunduh PDF E-Rapor resmi.`,
+    `Silakan login ke portal untuk melihat progres waktu dan mengunduh PDF E-Rapor resmi.${portalLine}`,
   ].join("\n");
 }

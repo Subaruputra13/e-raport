@@ -1,22 +1,11 @@
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { ROLE_HOME } from "@/lib/domain";
 import type { Database, UserRole } from "@/types/database";
 
+export { ROLE_HOME, ROLE_LABEL } from "@/lib/domain";
+
 export type Profile = Database["public"]["Tables"]["profiles"]["Row"];
-
-export const ROLE_HOME: Record<UserRole, string> = {
-  owner: "/owner",
-  admin: "/admin",
-  coach: "/coach",
-  parent: "/parent",
-};
-
-export const ROLE_LABEL: Record<UserRole, string> = {
-  owner: "Owner",
-  admin: "Admin",
-  coach: "Pelatih",
-  parent: "Orang Tua",
-};
 
 export async function getCurrentUserProfile(): Promise<{
   userId: string;

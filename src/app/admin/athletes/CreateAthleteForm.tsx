@@ -5,6 +5,7 @@ import {
   createAthleteAction,
   type AdminActionState,
 } from "@/app/actions/admin";
+import { getTodayJakarta } from "@/lib/domain";
 
 const initialState: AdminActionState = {};
 
@@ -13,7 +14,7 @@ export function CreateAthleteForm() {
     createAthleteAction,
     initialState
   );
-  const today = new Date().toISOString().slice(0, 10);
+  const today = getTodayJakarta();
 
   return (
     <form action={formAction} className="space-y-4">

@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ROLE_HOME } from "@/lib/auth";
+import { normalizeWaPhone } from "@/lib/domain";
 
 export interface ActionState {
   error?: string;
@@ -104,11 +105,15 @@ export async function updateProfileAction(
   formData: FormData
 ): Promise<ActionState> {
   const fullName = String(formData.get("full_name") ?? "").trim();
-  const phone = String(formData.get("phone") ?? "").trim();
+  const rawPhone = String(formData.get("phone") ?? "").trim();
+  const normalizedPhone = rawPhone ? normalizeWaPhone(rawPhone) : null;
   const avatarFile = formData.get("avatar");
 
   if (!fullName) {
     return { error: "Nama lengkap wajib diisi." };
+  }
+  if (rawPhone && !normalizedPhone) {
+    return { error: "Nomor WhatsApp tidak valid." };
   }
 
   const supabase = await createClient();
@@ -150,7 +155,7 @@ export async function updateProfileAction(
 
   const updates: DatabaseProfileUpdate = {
     full_name: fullName,
-    phone: phone || null,
+    phone: normalizedPhone,
     ...(avatarUrl ? { avatar_url: avatarUrl } : {}),
   };
 

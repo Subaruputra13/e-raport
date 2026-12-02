@@ -1,5 +1,5 @@
-const CACHE_NAME = "sf-winner-v1";
-const PRECACHE_URLS = ["/icon.svg", "/manifest.webmanifest"];
+const CACHE_NAME = "sf-winner-v2";
+const PRECACHE_URLS = ["/icon.svg", "/logo-swim.png", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -21,37 +21,31 @@ self.addEventListener("activate", (event) => {
   self.clients.claim();
 });
 
-// Network-first untuk GET halaman/aset agar data auth & absensi selalu segar, fallback cache saat offline
+// Hanya cache aset statis publik; JANGAN cache HTML berautentikasi agar aman di perangkat bersama
 self.addEventListener("fetch", (event) => {
   const { request } = event;
   if (request.method !== "GET") return;
   const url = new URL(request.url);
   if (url.origin !== self.location.origin) return;
 
-  if (request.mode === "navigate") {
-    event.respondWith(
-      fetch(request)
-        .then((res) => {
-          const clone = res.clone();
-          caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-          return res;
-        })
-        .catch(() => caches.match(request))
-    );
-    return;
-  }
+  const isStaticAsset =
+    url.pathname.startsWith("/_next/static/") ||
+    url.pathname === "/icon.svg" ||
+    url.pathname === "/logo-swim.png";
 
-  if (url.pathname.startsWith("/_next/static/") || url.pathname === "/icon.svg") {
-    event.respondWith(
-      caches.match(request).then(
-        (cached) =>
-          cached ||
-          fetch(request).then((res) => {
+  if (!isStaticAsset) return;
+
+  event.respondWith(
+    caches.match(request).then(
+      (cached) =>
+        cached ||
+        fetch(request).then((res) => {
+          if (res.ok && !res.redirected) {
             const clone = res.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(request, clone));
-            return res;
-          })
-      )
-    );
-  }
+          }
+          return res;
+        })
+    )
+  );
 });

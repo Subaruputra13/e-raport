@@ -1,12 +1,14 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireAuth, ROLE_LABEL } from "@/lib/auth";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import {
   buildCredentialWaMessage,
   buildWhatsAppUrl,
+  getPortalUrl,
   normalizeWaPhone,
 } from "@/lib/domain";
 import type { GenderType, UserRole } from "@/types/database";
@@ -79,6 +81,7 @@ export async function createUserAction(
       email,
       tempPassword: password,
       roleLabel: ROLE_LABEL[role],
+      portalUrl: getPortalUrl(),
     })
   );
 
@@ -98,10 +101,14 @@ export async function toggleUserActiveAction(formData: FormData) {
   if (!targetId || targetId === userId) return;
 
   const supabase = await createClient();
-  await supabase
+  const { error } = await supabase
     .from("profiles")
     .update({ is_active: nextActive })
     .eq("id", targetId);
+
+  if (error) {
+    redirect(`/admin/users?err=${encodeURIComponent(error.message)}`);
+  }
 
   revalidatePath("/admin");
   revalidatePath("/admin/users");
@@ -145,6 +152,7 @@ export async function resetUserPasswordAction(
           email: userRes.user.email ?? "",
           tempPassword,
           roleLabel: ROLE_LABEL[profile.role],
+          portalUrl: getPortalUrl(),
         })
       )
     : undefined;
@@ -203,16 +211,13 @@ export async function setActiveSemesterAction(formData: FormData) {
   if (!semesterId) return;
 
   const supabase = await createClient();
-  // Nonaktifkan semester aktif lama dulu agar tidak melanggar idx_only_one_active_semester
-  await supabase
-    .from("semesters")
-    .update({ is_active: false })
-    .eq("is_active", true);
+  const { error } = await supabase.rpc("set_active_semester", {
+    p_semester_id: semesterId,
+  });
 
-  await supabase
-    .from("semesters")
-    .update({ is_active: true })
-    .eq("id", semesterId);
+  if (error) {
+    redirect(`/admin/semesters?err=${encodeURIComponent(error.message)}`);
+  }
 
   revalidatePath("/admin");
   revalidatePath("/admin/semesters");
@@ -225,10 +230,14 @@ export async function toggleReportOpenAction(formData: FormData) {
   if (!semesterId) return;
 
   const supabase = await createClient();
-  await supabase
+  const { error } = await supabase
     .from("semesters")
     .update({ is_report_open: nextOpen })
     .eq("id", semesterId);
+
+  if (error) {
+    redirect(`/admin/semesters?err=${encodeURIComponent(error.message)}`);
+  }
 
   revalidatePath("/admin");
   revalidatePath("/admin/semesters");
@@ -281,10 +290,14 @@ export async function toggleAthleteActiveAction(formData: FormData) {
   if (!athleteId) return;
 
   const supabase = await createClient();
-  await supabase
+  const { error } = await supabase
     .from("athletes")
     .update({ is_active: nextActive })
     .eq("id", athleteId);
+
+  if (error) {
+    redirect(`/admin/athletes?err=${encodeURIComponent(error.message)}`);
+  }
 
   revalidatePath("/admin");
   revalidatePath("/admin/athletes");
@@ -333,7 +346,11 @@ export async function deleteParentAthleteAction(formData: FormData) {
   if (!id) return;
 
   const supabase = await createClient();
-  await supabase.from("parent_athletes").delete().eq("id", id);
+  const { error } = await supabase.from("parent_athletes").delete().eq("id", id);
+
+  if (error) {
+    redirect(`/admin/relations?err=${encodeURIComponent(error.message)}`);
+  }
 
   revalidatePath("/admin");
   revalidatePath("/admin/relations");
