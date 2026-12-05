@@ -4,6 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { toggleUserActiveAction, updateCoachBranchAction } from "@/app/actions/admin";
 import { CreateUserForm } from "./CreateUserForm";
 import { ResetPasswordInline } from "./ResetPasswordInline";
+import { FormPanel } from "@/components/FormPanel";
 
 export default async function AdminUsersPage({
   searchParams,
@@ -43,19 +44,16 @@ export default async function AdminUsersPage({
         </div>
       )}
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
-        <h2 className="mb-4 text-lg font-bold text-slate-900">
-          Buat Akun Baru (FR-01)
-        </h2>
+      <FormPanel title="Buat Akun Baru">
         <CreateUserForm branches={branchList.filter((b) => b.is_active)} />
-      </section>
+      </FormPanel>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
+      <section className="card p-6">
         <h2 className="mb-4 text-lg font-bold text-slate-900">
           Daftar Akun ({profiles?.length ?? 0})
         </h2>
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="data-table w-full text-left text-sm">
             <thead className="border-b border-slate-200 text-xs uppercase text-slate-600">
               <tr>
                 <th className="py-3 pr-4">Nama &amp; Email</th>
@@ -70,11 +68,11 @@ export default async function AdminUsersPage({
                 const isSelf = p.id === currentAdminId;
                 return (
                   <tr key={p.id} className="align-top">
-                    <td className="py-3 pr-4">
+                    <td data-label="Nama & Email" className="py-3 pr-4">
                       <p className="font-semibold text-slate-900">{p.full_name}</p>
                       <p className="text-xs text-slate-500">{emailMap.get(p.id) ?? "-"}</p>
                     </td>
-                    <td className="py-3 pr-4">
+                    <td data-label="Role" className="py-3 pr-4">
                       <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-800">
                         {ROLE_LABEL[p.role]}
                       </span>
@@ -84,8 +82,8 @@ export default async function AdminUsersPage({
                         </p>
                       )}
                     </td>
-                    <td className="py-3 pr-4 text-slate-700">{p.phone ?? "-"}</td>
-                    <td className="py-3 pr-4">
+                    <td data-label="WhatsApp" className="py-3 pr-4 text-slate-700">{p.phone ?? "-"}</td>
+                    <td data-label="Status" className="py-3 pr-4">
                       <span
                         className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
                           p.is_active
@@ -99,7 +97,7 @@ export default async function AdminUsersPage({
                         <p className="mt-1 text-xs text-amber-700">Belum ganti sandi</p>
                       )}
                     </td>
-                    <td className="py-3">
+                    <td data-label="Aksi" className="py-3">
                       <div className="flex flex-wrap items-start gap-2">
                         {!isSelf && (
                           <form action={toggleUserActiveAction}>

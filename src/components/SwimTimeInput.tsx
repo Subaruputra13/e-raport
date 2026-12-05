@@ -34,7 +34,7 @@ export function SwimTimeInput({
         className={`min-h-12 w-full rounded-lg border bg-white px-3.5 font-mono text-base font-bold tracking-wider text-slate-900 focus:outline-none ${
           isInvalid
             ? "border-red-500 focus:border-red-600"
-            : "border-slate-300 focus:border-blue-600"
+            : "border-slate-300 focus:border-brand-600"
         } disabled:bg-slate-100`}
       />
       {isInvalid && (

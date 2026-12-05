@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { renameBranchAction, toggleBranchActiveAction } from "@/app/actions/admin";
 import { CreateBranchForm } from "./CreateBranchForm";
+import { FormPanel } from "@/components/FormPanel";
 
 function countByBranch(rows: { branch_id: string | null }[] | null): Map<string, number> {
   const counts = new Map<string, number>();
@@ -43,12 +44,11 @@ export default async function AdminBranchesPage({
         </div>
       )}
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
-        <h2 className="mb-4 text-lg font-bold text-slate-900">Tambah Cabang (FR-17)</h2>
+      <FormPanel title="Tambah Cabang">
         <CreateBranchForm />
-      </section>
+      </FormPanel>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
+      <section className="card p-6">
         <h2 className="mb-1 text-lg font-bold text-slate-900">
           Daftar Cabang ({branches?.length ?? 0})
         </h2>

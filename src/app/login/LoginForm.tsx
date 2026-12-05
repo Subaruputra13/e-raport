@@ -39,7 +39,7 @@ export function LoginForm({ inactiveError }: { inactiveError: boolean }) {
           required
           autoComplete="email"
           placeholder="nama@sfwinner.id"
-          className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-base text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+          className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-base text-slate-900 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20"
         />
       </div>
 
@@ -54,14 +54,14 @@ export function LoginForm({ inactiveError }: { inactiveError: boolean }) {
           required
           autoComplete="current-password"
           placeholder="••••••••"
-          className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-base text-slate-900 focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/20"
+          className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-base text-slate-900 focus:border-brand-600 focus:outline-none focus:ring-2 focus:ring-brand-600/20"
         />
       </div>
 
       <button
         type="submit"
         disabled={pending}
-        className="min-h-12 w-full rounded-lg bg-blue-700 px-4 text-base font-semibold text-white transition hover:bg-blue-800 disabled:cursor-not-allowed disabled:opacity-60"
+        className="min-h-12 w-full rounded-lg bg-brand-700 px-4 text-base font-semibold text-white transition hover:bg-brand-800 disabled:cursor-not-allowed disabled:opacity-60"
       >
         {pending ? "Memproses..." : "Masuk"}
       </button>

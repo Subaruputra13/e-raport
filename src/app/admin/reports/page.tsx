@@ -5,7 +5,7 @@ import { unpublishReportAction } from "@/app/actions/reports";
 function chipClass(active: boolean): string {
   return `inline-flex min-h-12 items-center rounded-lg border px-4 text-sm font-semibold ${
     active
-      ? "border-blue-700 bg-blue-700 text-white"
+      ? "border-brand-700 bg-brand-700 text-white"
       : "border-slate-300 bg-white text-slate-800 hover:bg-slate-100"
   }`;
 }
@@ -126,7 +126,7 @@ export default async function AdminReportsPage({
         ))}
       </nav>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
+      <section className="card p-6">
         <h2 className="mb-4 text-lg font-bold text-slate-900">
           Progres E-Rapor per Pelatih
         </h2>
@@ -134,7 +134,7 @@ export default async function AdminReportsPage({
           <p className="text-sm text-slate-500">Belum ada atlet aktif.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="data-table w-full text-left text-sm">
               <thead className="border-b border-slate-200 text-xs uppercase text-slate-600">
                 <tr>
                   <th className="py-3 pr-4">Pelatih</th>
@@ -147,11 +147,11 @@ export default async function AdminReportsPage({
               <tbody className="divide-y divide-slate-100">
                 {progressRows.map((row) => (
                   <tr key={row.key}>
-                    <td className="py-3 pr-4 font-semibold text-slate-900">{row.coachName}</td>
-                    <td className="py-3 pr-4 font-mono text-slate-800">{row.total}</td>
-                    <td className="py-3 pr-4 font-mono text-emerald-800">{row.published}</td>
-                    <td className="py-3 pr-4 font-mono text-amber-900">{row.draft}</td>
-                    <td className="py-3 font-mono text-slate-700">{row.notCreated}</td>
+                    <td data-label="Pelatih" className="py-3 pr-4 font-semibold text-slate-900">{row.coachName}</td>
+                    <td data-label="Atlet" className="py-3 pr-4 font-mono text-slate-800">{row.total}</td>
+                    <td data-label="Terbit" className="py-3 pr-4 font-mono text-emerald-800">{row.published}</td>
+                    <td data-label="Draft" className="py-3 pr-4 font-mono text-amber-900">{row.draft}</td>
+                    <td data-label="Belum Dibuat" className="py-3 font-mono text-slate-700">{row.notCreated}</td>
                   </tr>
                 ))}
               </tbody>
@@ -160,7 +160,7 @@ export default async function AdminReportsPage({
         )}
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
+      <section className="card p-6">
         <h2 className="mb-1 text-lg font-bold text-slate-900">
           Kontrol Publikasi &amp; Unpublish E-Rapor (FR-14)
         </h2>
@@ -172,7 +172,7 @@ export default async function AdminReportsPage({
           <p className="text-sm text-slate-500">Belum ada rapor dibuat di semester ini.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="data-table w-full text-left text-sm">
               <thead className="border-b border-slate-200 text-xs uppercase text-slate-600">
                 <tr>
                   <th className="py-3 pr-4">Atlet</th>
@@ -189,22 +189,22 @@ export default async function AdminReportsPage({
                   const athlete = athleteMap.get(r.athlete_id);
                   return (
                     <tr key={r.id}>
-                      <td className="py-3 pr-4 font-semibold text-slate-900">
+                      <td data-label="Atlet" className="py-3 pr-4 font-semibold text-slate-900">
                         {athlete
                           ? athlete.is_active
                             ? athlete.full_name
                             : `${athlete.full_name} (Nonaktif)`
                           : "-"}
                       </td>
-                      <td className="py-3 pr-4 text-slate-700">
+                      <td data-label="Cabang" className="py-3 pr-4 text-slate-700">
                         {(athlete && branchMap.get(athlete.branch_id)) ?? "-"}
                       </td>
-                      <td className="py-3 pr-4 text-slate-700">{r.evaluator_name ?? "-"}</td>
-                      <td className="py-3 pr-4 text-slate-700">{r.age_group_ku}</td>
-                      <td className="py-3 pr-4 font-mono text-slate-800">
+                      <td data-label="Pelatih Evaluasi" className="py-3 pr-4 text-slate-700">{r.evaluator_name ?? "-"}</td>
+                      <td data-label="KU" className="py-3 pr-4 text-slate-700">{r.age_group_ku}</td>
+                      <td data-label="Komitmen" className="py-3 pr-4 font-mono text-slate-800">
                         {Number(r.commitment_percentage).toFixed(1)}%
                       </td>
-                      <td className="py-3 pr-4">
+                      <td data-label="Status" className="py-3 pr-4">
                         <span
                           className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
                             r.status === "published"
@@ -215,7 +215,7 @@ export default async function AdminReportsPage({
                           {r.status === "published" ? "Published" : "Draft"}
                         </span>
                       </td>
-                      <td className="py-3">
+                      <td data-label="Aksi" className="py-3">
                         <div className="flex flex-wrap gap-2">
                           <Link
                             href={`/reports/${r.id}`}

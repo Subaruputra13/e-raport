@@ -34,7 +34,7 @@ function ScoreSelector<T extends object>({
   onChange: (key: keyof T, val: ScoreValue) => void;
 }) {
   return (
-    <div className="rounded-xl border border-slate-200 bg-white p-5">
+    <div className="card p-5">
       <h3 className="mb-4 text-base font-bold text-slate-900">{title}</h3>
       <div className="space-y-4">
         {fields.map((f) => {
@@ -54,7 +54,7 @@ function ScoreSelector<T extends object>({
                     onClick={() => onChange(f.key, n)}
                     className={`min-h-12 min-w-12 rounded-lg border text-sm font-bold ${
                       val === n
-                        ? "border-blue-700 bg-blue-700 text-white"
+                        ? "border-brand-700 bg-brand-700 text-white"
                         : "border-slate-300 bg-white text-slate-800 hover:bg-slate-100"
                     } disabled:cursor-not-allowed disabled:opacity-60`}
                   >
@@ -260,7 +260,7 @@ export function ReportEditor({
       </details>
 
       {/* Antropometri (FR-12) */}
-      <section className="rounded-xl border border-slate-200 bg-white p-5">
+      <section className="card p-5">
         <h3 className="mb-4 text-base font-bold text-slate-900">Antropometri Atlet</h3>
         <div className="grid gap-4 sm:grid-cols-3">
           <div>
@@ -343,7 +343,7 @@ export function ReportEditor({
       />
 
       {/* Evaluasi Naratif & Proyeksi (FR-13) */}
-      <section className="space-y-4 rounded-xl border border-slate-200 bg-white p-5">
+      <section className="space-y-4 card p-5">
         <h3 className="text-base font-bold text-slate-900">Evaluasi Naratif &amp; Proyeksi</h3>
 
         <div>

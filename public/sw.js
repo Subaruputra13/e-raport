@@ -1,4 +1,4 @@
-const CACHE_NAME = "sf-winner-v2";
+const CACHE_NAME = "sf-winner-v4";
 const PRECACHE_URLS = ["/icon.svg", "/logo-swim.png", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {

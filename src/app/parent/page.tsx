@@ -8,6 +8,7 @@ import {
   formatDeltaMs,
   formatMsToSwimTime,
 } from "@/lib/swim-time";
+import { StatCard } from "@/components/StatCard";
 
 export default async function ParentHomePage() {
   const { profile, userId } = await requireAuth(["parent"]);
@@ -29,7 +30,7 @@ export default async function ParentHomePage() {
   if (athleteIds.length === 0) {
     return (
       <AppShell profile={profile} title="Portal Orang Tua Atlet">
-        <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-700">
+        <div className="card p-6 text-sm text-slate-700">
           Akun Anda belum dihubungkan dengan profil atlet. Hubungi Admin SF Winner Swimming Club.
         </div>
       </AppShell>
@@ -98,7 +99,7 @@ export default async function ParentHomePage() {
           return (
             <section
               key={athlete.id}
-              className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6"
+              className="space-y-5 card p-6"
             >
               <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-100 pb-4">
                 <div>
@@ -112,7 +113,7 @@ export default async function ParentHomePage() {
                   </p>
                 </div>
                 {activeSemester && (
-                  <span className="rounded-full bg-blue-50 px-3 py-1 text-xs font-semibold text-blue-800">
+                  <span className="rounded-full bg-brand-50 px-3 py-1 text-xs font-semibold text-brand-800">
                     {activeSemester.name}
                   </span>
                 )}
@@ -121,25 +122,14 @@ export default async function ParentHomePage() {
               {/* Rekap Kehadiran Semester Aktif */}
               {att && (
                 <div className="grid gap-3 sm:grid-cols-3">
-                  <div className="rounded-xl border border-slate-200 p-4">
-                    <p className="text-xs font-semibold text-slate-500">Kehadiran Air</p>
-                    <p className="mt-1 font-mono text-2xl font-bold text-slate-900">
-                      {att.pool_present_count}/{att.pool_total_sessions}
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-slate-200 p-4">
-                    <p className="text-xs font-semibold text-slate-500">Kehadiran Darat</p>
-                    <p className="mt-1 font-mono text-2xl font-bold text-slate-900">
-                      {att.dryland_present_count}/{att.dryland_total_sessions}
-                    </p>
-                  </div>
-                  <div className="rounded-xl border border-slate-200 p-4">
-                    <p className="text-xs font-semibold text-slate-500">Total Komitmen</p>
-                    <p className="mt-1 font-mono text-2xl font-bold text-slate-900">
-                      {Number(att.commitment_percentage).toFixed(1)}%
-                    </p>
-                    <p className="text-xs font-semibold text-blue-700">{comm.label}</p>
-                  </div>
+                  <StatCard icon="swim" label="Kehadiran Air" value={`${att.pool_present_count}/${att.pool_total_sessions}`} />
+                  <StatCard icon="check" label="Kehadiran Darat" value={`${att.dryland_present_count}/${att.dryland_total_sessions}`} />
+                  <StatCard
+                    icon="target"
+                    label="Total Komitmen"
+                    value={`${Number(att.commitment_percentage).toFixed(1)}%`}
+                    hint={comm.label}
+                  />
                 </div>
               )}
 
@@ -154,7 +144,7 @@ export default async function ParentHomePage() {
                   </p>
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left text-xs sm:text-sm">
+                    <table className="data-table w-full text-left text-xs sm:text-sm">
                       <thead className="border-b border-slate-200 text-xs uppercase text-slate-600">
                         <tr>
                           <th className="py-2 pr-3">Nomor</th>
@@ -175,19 +165,19 @@ export default async function ParentHomePage() {
                           });
                           return (
                             <tr key={t.id}>
-                              <td className="py-2 pr-3 font-semibold text-slate-900">
+                              <td data-label="Nomor" className="py-2 pr-3 font-semibold text-slate-900">
                                 {eventMap.get(t.swim_event_id)?.display_name ?? "-"}
                               </td>
-                              <td className="py-2 pr-3">
+                              <td data-label="Kolam" className="py-2 pr-3">
                                 {t.pool_course === "lcm_50m" ? "50m" : "25m"}
                               </td>
-                              <td className="py-2 pr-3 font-mono">
+                              <td data-label="Awal" className="py-2 pr-3 font-mono">
                                 {formatMsToSwimTime(t.initial_time_ms)}
                               </td>
-                              <td className="py-2 pr-3 font-mono">
+                              <td data-label="Target" className="py-2 pr-3 font-mono">
                                 {formatMsToSwimTime(t.target_time_ms)}
                               </td>
-                              <td className="py-2 pr-3 font-mono font-bold">
+                              <td data-label="Terbaik (Δt)" className="py-2 pr-3 font-mono font-bold">
                                 {formatMsToSwimTime(t.best_time_ms)}{" "}
                                 {ev.deltaMs !== null && (
                                   <span
@@ -199,7 +189,7 @@ export default async function ParentHomePage() {
                                   </span>
                                 )}
                               </td>
-                              <td className="py-2 font-semibold text-slate-800">{ev.label}</td>
+                              <td data-label="Status" className="py-2 font-semibold text-slate-800">{ev.label}</td>
                             </tr>
                           );
                         })}

@@ -194,7 +194,7 @@ export function TargetForm({
               onClick={() => setPoolCourse("lcm_50m")}
               className={`min-h-12 rounded-lg border text-sm font-bold ${
                 poolCourse === "lcm_50m"
-                  ? "border-blue-700 bg-blue-700 text-white"
+                  ? "border-brand-700 bg-brand-700 text-white"
                   : "border-slate-300 bg-white text-slate-800"
               }`}
             >
@@ -205,7 +205,7 @@ export function TargetForm({
               onClick={() => setPoolCourse("scm_25m")}
               className={`min-h-12 rounded-lg border text-sm font-bold ${
                 poolCourse === "scm_25m"
-                  ? "border-blue-700 bg-blue-700 text-white"
+                  ? "border-brand-700 bg-brand-700 text-white"
                   : "border-slate-300 bg-white text-slate-800"
               }`}
             >
@@ -258,7 +258,7 @@ export function TargetForm({
       <button
         type="submit"
         disabled={isPending || athletes.length === 0}
-        className="min-h-12 rounded-lg bg-blue-700 px-6 text-base font-bold text-white hover:bg-blue-800 disabled:opacity-60"
+        className="min-h-12 rounded-lg bg-brand-700 px-6 text-base font-bold text-white hover:bg-brand-800 disabled:opacity-60"
       >
         {isPending ? "Menyimpan..." : "Simpan Target Semester"}
       </button>

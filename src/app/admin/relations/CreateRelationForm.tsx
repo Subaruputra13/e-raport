@@ -93,7 +93,7 @@ export function CreateRelationForm({
       <button
         type="submit"
         disabled={pending}
-        className="min-h-12 rounded-lg bg-blue-700 px-6 text-base font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+        className="min-h-12 rounded-lg bg-brand-700 px-6 text-base font-semibold text-white hover:bg-brand-800 disabled:opacity-60"
       >
         {pending ? "Menghubungkan..." : "Hubungkan"}
       </button>

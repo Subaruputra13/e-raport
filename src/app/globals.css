@@ -1,5 +1,107 @@
 @import "tailwindcss";
 
+/* Tema "biru kolam". Ubah warna aplikasi cukup dari sini. */
+@theme {
+  --color-brand-50: #f0f9ff;
+  --color-brand-100: #e0f2fe;
+  --color-brand-200: #bae6fd;
+  --color-brand-500: #0ea5e9;
+  --color-brand-600: #0284c7;
+  --color-brand-700: #0369a1;
+  --color-brand-800: #075985;
+  --color-brand-900: #0c4a6e;
+  --color-brand-950: #082f49;
+}
+
+@layer components {
+  .card {
+    border: 1px solid var(--color-brand-200);
+    border-radius: 1rem;
+    background: #ffffff;
+    box-shadow: 0 1px 2px rgb(12 74 110 / 0.06);
+  }
+}
+
+/* Aturan di bawah sengaja di luar layer agar menimpa kelas utilitas di halaman. */
+input:not([type="checkbox"], [type="radio"]),
+select,
+textarea {
+  border-radius: 0.75rem;
+  background-color: #ffffff;
+}
+
+input:not([type="checkbox"], [type="radio"]):focus,
+select:focus,
+textarea:focus {
+  outline: none;
+  box-shadow: 0 0 0 3px var(--color-brand-200);
+}
+
+@media screen {
+  .data-table thead th {
+    background: var(--color-brand-100);
+    color: var(--color-brand-900);
+    padding-left: 0.75rem;
+  }
+  .data-table tbody td {
+    padding-left: 0.75rem;
+  }
+}
+
+@media screen and (min-width: 768px) {
+  .data-table tbody tr:hover {
+    background: var(--color-brand-50);
+  }
+}
+
+/* Di HP setiap baris tabel menjadi satu kartu, label kolom tampil di atas isinya. */
+@media screen and (max-width: 767px) {
+  .data-table,
+  .data-table tbody,
+  .data-table tr,
+  .data-table td {
+    display: block;
+    width: 100%;
+  }
+  .data-table thead {
+    display: none;
+  }
+  .data-table tbody tr {
+    margin-bottom: 0.75rem;
+    border: 1px solid var(--color-brand-200);
+    border-radius: 0.75rem;
+    padding: 0.5rem 0;
+  }
+  .data-table tbody td {
+    padding: 0.375rem 0.75rem;
+  }
+  .data-table tbody td::before {
+    content: attr(data-label);
+    display: block;
+    margin-bottom: 0.125rem;
+    font-family: ui-sans-serif, system-ui, sans-serif;
+    font-size: 0.6875rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    color: #64748b;
+  }
+}
+
+/* Tabel capaian waktu di e-rapor: di HP tiga kolom per kartu agar tidak terlalu panjang. */
+@media screen and (max-width: 767px) {
+  .report-table tbody tr {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .report-table tbody td:first-child {
+    grid-column: 1 / -1;
+    font-size: 0.875rem;
+  }
+  .report-table tbody td:last-child {
+    grid-column: span 2;
+  }
+}
+
 @page {
   size: A4 portrait;
   margin: 10mm;
