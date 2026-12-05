@@ -41,7 +41,7 @@ export default async function CoachReportsPage() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-xl font-bold text-slate-900">
-            E-Rapor Semester (FR-12 – FR-14)
+            E-Rapor Semester
           </h2>
           <p className="text-sm text-slate-600">
             Semester Aktif:{" "}
@@ -101,11 +101,11 @@ export default async function CoachReportsPage() {
                         </span>
                       ) : rep.status === "published" ? (
                         <span className="rounded-full bg-emerald-100 px-2.5 py-1 text-xs font-semibold text-emerald-900">
-                          Published (Terkunci)
+                          Terbit (Terkunci)
                         </span>
                       ) : (
                         <span className="rounded-full bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900">
-                          Draft
+                          Draf
                         </span>
                       )}
                     </td>
@@ -118,7 +118,7 @@ export default async function CoachReportsPage() {
                           {rep?.status === "published"
                             ? "Detail & Kirim WA"
                             : rep
-                              ? "Lanjutkan Draft"
+                              ? "Lanjutkan Draf"
                               : "Buat Rapor"}
                         </Link>
                         {rep && (

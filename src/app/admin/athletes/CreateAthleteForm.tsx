@@ -97,7 +97,7 @@ export function CreateAthleteForm({
 
         <div>
           <label htmlFor="a_join" className="mb-1 block text-sm font-semibold text-slate-800">
-            Tanggal Bergabung (`join_date`)
+            Tanggal Bergabung
           </label>
           <input
             id="a_join"

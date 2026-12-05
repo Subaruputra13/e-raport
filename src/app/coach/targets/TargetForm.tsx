@@ -64,7 +64,7 @@ export function TargetForm({
 
     setTargetTime("");
     setLimitTime("");
-    setPbHint("Memeriksa All-Time PB...");
+    setPbHint("Memeriksa PB sepanjang masa...");
 
     fetchAllTimePbAction(athleteId, swimEventId, poolCourse, semesterId)
       .then(({ pbMs }) => {
@@ -72,7 +72,7 @@ export function TargetForm({
         if (pbMs != null) {
           const formatted = formatMsToSwimTime(pbMs);
           setInitialTime(formatted);
-          setPbHint(`Terisi otomatis dari All-Time PB: ${formatted} (dapat diedit)`);
+          setPbHint(`Terisi otomatis dari PB sepanjang masa: ${formatted} (dapat diedit)`);
         } else {
           setInitialTime("");
           setPbHint("Belum ada riwayat PB pada nomor & ukuran kolam ini. Isi manual.");
@@ -96,7 +96,7 @@ export function TargetForm({
     const limitMs = limitTime.trim() ? parseSwimTimeToMs(limitTime) : null;
 
     if (!initialMs) {
-      setMsg({ type: "err", text: "Limit Awal / Baseline harus berupa waktu valid (MM:SS.cc)." });
+      setMsg({ type: "err", text: "Waktu Awal harus berupa waktu valid (MM:SS.cc)." });
       return;
     }
     if (!targetMs) {
@@ -218,7 +218,7 @@ export function TargetForm({
       <div className="grid gap-4 sm:grid-cols-3">
         <div>
           <label htmlFor="t_initial" className="mb-1 block text-sm font-semibold text-slate-800">
-            Limit Awal / Baseline (t_awal)
+            Waktu Awal
           </label>
           <SwimTimeInput
             id="t_initial"
@@ -231,7 +231,7 @@ export function TargetForm({
 
         <div>
           <label htmlFor="t_target" className="mb-1 block text-sm font-semibold text-slate-800">
-            Target Pelatih (t_target)
+            Target Pelatih
           </label>
           <SwimTimeInput
             id="t_target"

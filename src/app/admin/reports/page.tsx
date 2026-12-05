@@ -140,7 +140,7 @@ export default async function AdminReportsPage({
                   <th className="py-3 pr-4">Pelatih</th>
                   <th className="py-3 pr-4">Atlet</th>
                   <th className="py-3 pr-4">Terbit</th>
-                  <th className="py-3 pr-4">Draft</th>
+                  <th className="py-3 pr-4">Draf</th>
                   <th className="py-3">Belum Dibuat</th>
                 </tr>
               </thead>
@@ -150,7 +150,7 @@ export default async function AdminReportsPage({
                     <td data-label="Pelatih" className="py-3 pr-4 font-semibold text-slate-900">{row.coachName}</td>
                     <td data-label="Atlet" className="py-3 pr-4 font-mono text-slate-800">{row.total}</td>
                     <td data-label="Terbit" className="py-3 pr-4 font-mono text-emerald-800">{row.published}</td>
-                    <td data-label="Draft" className="py-3 pr-4 font-mono text-amber-900">{row.draft}</td>
+                    <td data-label="Draf" className="py-3 pr-4 font-mono text-amber-900">{row.draft}</td>
                     <td data-label="Belum Dibuat" className="py-3 font-mono text-slate-700">{row.notCreated}</td>
                   </tr>
                 ))}
@@ -162,10 +162,10 @@ export default async function AdminReportsPage({
 
       <section className="card p-6">
         <h2 className="mb-1 text-lg font-bold text-slate-900">
-          Kontrol Publikasi &amp; Unpublish E-Rapor (FR-14)
+          Kontrol Penerbitan E-Rapor
         </h2>
         <p className="mb-4 text-xs text-slate-500">
-          Semester Aktif: {activeSemester.name} • Hanya Admin yang dapat membuka kunci (Unpublish) rapor yang sudah terbit.
+          Semester Aktif: {activeSemester.name} • Hanya Admin yang dapat membatalkan penerbitan (membuka kunci) rapor yang sudah terbit.
         </p>
 
         {reportList.length === 0 ? (
@@ -212,7 +212,7 @@ export default async function AdminReportsPage({
                               : "bg-amber-100 text-amber-900"
                           }`}
                         >
-                          {r.status === "published" ? "Published" : "Draft"}
+                          {r.status === "published" ? "Terbit" : "Draf"}
                         </span>
                       </td>
                       <td data-label="Aksi" className="py-3">
@@ -230,7 +230,7 @@ export default async function AdminReportsPage({
                                 type="submit"
                                 className="min-h-12 rounded-lg border border-amber-400 bg-amber-50 px-3 text-xs font-bold text-amber-950 hover:bg-amber-100"
                               >
-                                Unpublish (Buka Kunci)
+                                Batalkan Terbit
                               </button>
                             </form>
                           )}

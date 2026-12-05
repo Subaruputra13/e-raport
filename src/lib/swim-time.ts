@@ -64,7 +64,7 @@ export function buildSplitsFromCumulative(
   for (let i = 0; i < cumulativeMsList.length; i++) {
     const cum = cumulativeMsList[i];
     if (!Number.isInteger(cum) || cum <= 0) {
-      return { ok: false, error: `Split ${(i + 1) * 50}m harus berupa waktu valid.` };
+      return { ok: false, error: `Waktu kumulatif ${(i + 1) * 50}m harus berupa waktu valid.` };
     }
     if (cum <= prev) {
       return {
@@ -104,7 +104,7 @@ export function validateTrialSplitsAndFinalTime(params: {
   if (distanceM < 100 || cumulativeSplitMs.length !== expectedCount) {
     return {
       ok: false,
-      error: `Nomor ${distanceM}m membutuhkan tepat ${expectedCount} catatan split 50m.`,
+      error: `Nomor ${distanceM}m membutuhkan tepat ${expectedCount} catatan waktu per 50m.`,
     };
   }
 
@@ -115,7 +115,7 @@ export function validateTrialSplitsAndFinalTime(params: {
   if (lastSplitMs !== resultTimeMs) {
     return {
       ok: false,
-      error: `Split kumulatif terakhir (${formatMsToSwimTime(lastSplitMs)}) harus sama dengan Catatan Waktu Akhir (${formatMsToSwimTime(resultTimeMs)}).`,
+      error: `Waktu kumulatif terakhir (${formatMsToSwimTime(lastSplitMs)}) harus sama dengan Catatan Waktu Akhir (${formatMsToSwimTime(resultTimeMs)}).`,
     };
   }
 

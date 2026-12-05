@@ -125,7 +125,7 @@ export default async function OfficialReportPdfPage({
         <div className="flex items-center gap-2">
           {report.status === "draft" && (
             <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-bold text-amber-900">
-              PRATINJAU DRAFT
+              PRATINJAU DRAF
             </span>
           )}
           <PrintButton />
@@ -161,7 +161,7 @@ export default async function OfficialReportPdfPage({
           </div>
           <div className="flex justify-between gap-3 text-xs text-slate-600 sm:block sm:shrink-0 sm:text-right print:block print:text-right">
             <p className="font-bold text-slate-900">
-              Status: {report.status === "published" ? "RESMI" : "DRAFT"}
+              Status: {report.status === "published" ? "RESMI" : "DRAF"}
             </p>
             {report.published_at && (
               <p>Terbit: {report.published_at.slice(0, 10)}</p>

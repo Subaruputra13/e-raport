@@ -212,12 +212,12 @@ export function TimeTrialForm({
       const anySplitFilled = cumulativeSplits.some((s) => s.trim().length > 0);
       if (anySplitFilled) {
         if (cumulativeSplits.some((s) => !s.trim())) {
-          setMsg({ type: "err", text: "Lengkapi semua kolom Cumulative Split 50m atau kosongkan semuanya." });
+          setMsg({ type: "err", text: "Lengkapi semua kolom waktu kumulatif per 50m atau kosongkan semuanya." });
           return;
         }
         const parsed = cumulativeSplits.map((s) => parseSwimTimeToMs(s));
         if (parsed.some((v) => v === null)) {
-          setMsg({ type: "err", text: "Ada nilai Cumulative Split yang tidak valid." });
+          setMsg({ type: "err", text: "Ada waktu kumulatif yang tidak valid." });
           return;
         }
         cumulativeMs = parsed as number[];
@@ -269,7 +269,7 @@ export function TimeTrialForm({
         setDqReason("");
         setNotes("");
         setCumulativeSplits(Array.from({ length: splitCount }, () => ""));
-        setMsg({ type: "ok", text: "Hasil Time Trial berhasil disimpan & Best Time disinkronkan." });
+        setMsg({ type: "ok", text: "Hasil Time Trial berhasil disimpan & waktu terbaik diperbarui." });
         router.refresh();
       } catch {
         setMsg({
@@ -284,7 +284,7 @@ export function TimeTrialForm({
     <form onSubmit={handleSubmit} className="space-y-4">
       {!isOnline && (
         <div className="rounded-lg border border-amber-400 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900">
-          Mode Offline — draf input Time Trial tetap tersimpan lokal.
+          Tidak ada internet — draf input Time Trial tetap tersimpan lokal.
         </div>
       )}
 
@@ -503,7 +503,7 @@ export function TimeTrialForm({
           {splitCount > 0 && (
             <div className="rounded-xl border border-slate-200 bg-slate-50 p-4">
               <p className="mb-2 text-sm font-bold text-slate-800">
-                Cumulative Split Stopwatch per 50m (Opsional — Lap Split dihitung otomatis)
+                Waktu Kumulatif Stopwatch per 50m (Opsional — waktu tiap lap dihitung otomatis)
               </p>
               <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
                 {Array.from({ length: splitCount }, (_, i) => (
@@ -560,7 +560,7 @@ export function TimeTrialForm({
             className="min-h-12 w-full rounded-lg border border-slate-300 px-3.5 text-base"
           />
           <p className="mt-1 text-xs text-slate-500">
-            Riwayat {resultStatus.toUpperCase()} disimpan untuk evaluasi tanpa merusak Personal Best atlet.
+            Riwayat {resultStatus.toUpperCase()} disimpan untuk evaluasi tanpa memengaruhi PB atlet.
           </p>
         </div>
       )}

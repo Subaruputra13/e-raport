@@ -57,7 +57,7 @@ export default async function AdminUsersPage({
             <thead className="border-b border-slate-200 text-xs uppercase text-slate-600">
               <tr>
                 <th className="py-3 pr-4">Nama &amp; Email</th>
-                <th className="py-3 pr-4">Role</th>
+                <th className="py-3 pr-4">Peran</th>
                 <th className="py-3 pr-4">WhatsApp</th>
                 <th className="py-3 pr-4">Status</th>
                 <th className="py-3">Aksi</th>
@@ -72,7 +72,7 @@ export default async function AdminUsersPage({
                       <p className="font-semibold text-slate-900">{p.full_name}</p>
                       <p className="text-xs text-slate-500">{emailMap.get(p.id) ?? "-"}</p>
                     </td>
-                    <td data-label="Role" className="py-3 pr-4">
+                    <td data-label="Peran" className="py-3 pr-4">
                       <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-800">
                         {ROLE_LABEL[p.role]}
                       </span>

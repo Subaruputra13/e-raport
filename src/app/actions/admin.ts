@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireAuth, ROLE_LABEL } from "@/lib/auth";
+import { toUserError } from "@/lib/error-message";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import {
@@ -47,7 +48,7 @@ export async function createUserAction(
     return { error: "Password sementara minimal 8 karakter." };
   }
   if (!VALID_ROLES.includes(role)) {
-    return { error: "Role tidak valid." };
+    return { error: "Peran tidak valid." };
   }
   if (role === "coach" && !branchId) {
     return { error: "Pilih cabang untuk akun Pelatih." };
@@ -61,7 +62,7 @@ export async function createUserAction(
   });
 
   if (authError || !created.user) {
-    return { error: authError?.message ?? "Gagal membuat akun auth." };
+    return { error: toUserError(authError, "Gagal membuat akun.") };
   }
 
   const { error: profileError } = await admin.from("profiles").insert({
@@ -76,7 +77,7 @@ export async function createUserAction(
 
   if (profileError) {
     await admin.auth.admin.deleteUser(created.user.id);
-    return { error: `Gagal membuat profil: ${profileError.message}` };
+    return { error: toUserError(profileError, "Gagal membuat profil akun.") };
   }
 
   const waUrl = buildWhatsAppUrl(
@@ -112,7 +113,7 @@ export async function toggleUserActiveAction(formData: FormData) {
     .eq("id", targetId);
 
   if (error) {
-    redirect(`/admin/users?err=${encodeURIComponent(error.message)}`);
+    redirect(`/admin/users?err=${encodeURIComponent(toUserError(error, "Gagal mengubah status akun."))}`);
   }
 
   revalidatePath("/admin");
@@ -139,7 +140,7 @@ export async function resetUserPasswordAction(
   );
 
   if (authErr || !userRes.user) {
-    return { error: authErr?.message ?? "Gagal reset password." };
+    return { error: toUserError(authErr, "Gagal mengatur ulang kata sandi.") };
   }
 
   const { data: profile } = await admin
@@ -184,7 +185,7 @@ export async function updateCoachBranchAction(formData: FormData) {
     .eq("role", "coach");
 
   if (error) {
-    redirect(`/admin/users?err=${encodeURIComponent(error.message)}`);
+    redirect(`/admin/users?err=${encodeURIComponent(toUserError(error, "Gagal memindahkan cabang pelatih."))}`);
   }
 
   revalidatePath("/admin/users");
@@ -223,7 +224,7 @@ export async function createSemesterAction(
     club_leader_name: clubLeaderName,
   });
 
-  if (error) return { error: error.message };
+  if (error) return { error: toUserError(error, "Gagal menambahkan semester.") };
 
   revalidatePath("/admin");
   revalidatePath("/admin/semesters");
@@ -241,7 +242,7 @@ export async function setActiveSemesterAction(formData: FormData) {
   });
 
   if (error) {
-    redirect(`/admin/semesters?err=${encodeURIComponent(error.message)}`);
+    redirect(`/admin/semesters?err=${encodeURIComponent(toUserError(error, "Gagal mengaktifkan semester."))}`);
   }
 
   revalidatePath("/admin");
@@ -261,7 +262,7 @@ export async function toggleReportOpenAction(formData: FormData) {
     .eq("id", semesterId);
 
   if (error) {
-    redirect(`/admin/semesters?err=${encodeURIComponent(error.message)}`);
+    redirect(`/admin/semesters?err=${encodeURIComponent(toUserError(error, "Gagal mengubah periode rapor."))}`);
   }
 
   revalidatePath("/admin");
@@ -285,7 +286,7 @@ export async function createBranchAction(
 
   if (error) {
     if (error.code === "23505") return { error: "Nama cabang sudah dipakai." };
-    return { error: error.message };
+    return { error: toUserError(error, "Gagal menambahkan cabang.") };
   }
 
   revalidatePath("/admin/branches");
@@ -308,7 +309,7 @@ export async function renameBranchAction(formData: FormData) {
     .eq("id", branchId);
 
   if (error) {
-    const message = error.code === "23505" ? "Nama cabang sudah dipakai." : error.message;
+    const message = error.code === "23505" ? "Nama cabang sudah dipakai." : toUserError(error, "Gagal mengubah nama cabang.");
     redirect(`/admin/branches?err=${encodeURIComponent(message)}`);
   }
 
@@ -330,7 +331,7 @@ export async function toggleBranchActiveAction(formData: FormData) {
     .eq("id", branchId);
 
   if (error) {
-    redirect(`/admin/branches?err=${encodeURIComponent(error.message)}`);
+    redirect(`/admin/branches?err=${encodeURIComponent(toUserError(error, "Gagal mengubah status cabang."))}`);
   }
 
   revalidatePath("/admin/branches");
@@ -376,7 +377,7 @@ export async function createAthleteAction(
     coach_id: coachId,
   });
 
-  if (error) return { error: error.message };
+  if (error) return { error: toUserError(error, "Gagal mendaftarkan atlet.") };
 
   revalidatePath("/admin");
   revalidatePath("/admin/athletes");
@@ -396,7 +397,7 @@ export async function toggleAthleteActiveAction(formData: FormData) {
     .eq("id", athleteId);
 
   if (error) {
-    redirect(`/admin/athletes?err=${encodeURIComponent(error.message)}`);
+    redirect(`/admin/athletes?err=${encodeURIComponent(toUserError(error, "Gagal mengubah status atlet."))}`);
   }
 
   revalidatePath("/admin");
@@ -418,7 +419,7 @@ export async function updateAthleteAssignmentAction(formData: FormData) {
     .eq("id", athleteId);
 
   if (error) {
-    redirect(`/admin/athletes?err=${encodeURIComponent(error.message)}`);
+    redirect(`/admin/athletes?err=${encodeURIComponent(toUserError(error, "Gagal menyimpan penugasan atlet."))}`);
   }
 
   revalidatePath("/admin");
@@ -455,7 +456,7 @@ export async function createParentAthleteAction(
     if (error.code === "23505") {
       return { error: "Relasi Orang Tua dan Atlet tersebut sudah terdaftar." };
     }
-    return { error: error.message };
+    return { error: toUserError(error, "Gagal menambahkan relasi.") };
   }
 
   revalidatePath("/admin");
@@ -472,7 +473,7 @@ export async function deleteParentAthleteAction(formData: FormData) {
   const { error } = await supabase.from("parent_athletes").delete().eq("id", id);
 
   if (error) {
-    redirect(`/admin/relations?err=${encodeURIComponent(error.message)}`);
+    redirect(`/admin/relations?err=${encodeURIComponent(toUserError(error, "Gagal menghapus relasi."))}`);
   }
 
   revalidatePath("/admin");

@@ -55,7 +55,7 @@ export function CreateUserForm({
 
         <div>
           <label htmlFor="u_role" className="mb-1 block text-sm font-semibold text-slate-800">
-            Role
+            Peran
           </label>
           <select
             id="u_role"
@@ -67,7 +67,7 @@ export function CreateUserForm({
           >
             <option value="parent">Orang Tua</option>
             <option value="coach">Pelatih</option>
-            <option value="owner">Owner</option>
+            <option value="owner">Pemilik</option>
             <option value="admin">Admin</option>
           </select>
         </div>

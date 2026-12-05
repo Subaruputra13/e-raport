@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { ROLE_HOME } from "@/lib/auth";
 import { normalizeWaPhone } from "@/lib/domain";
+import { toUserError } from "@/lib/error-message";
 
 export interface ActionState {
   error?: string;
@@ -83,7 +84,7 @@ export async function changePasswordAction(
     password: newPassword,
   });
   if (authError) {
-    return { error: authError.message };
+    return { error: toUserError(authError, "Gagal mengubah kata sandi.") };
   }
 
   const { data: profile, error: profileError } = await supabase
@@ -144,7 +145,7 @@ export async function updateProfileAction(
       .upload(filePath, avatarFile, { upsert: true, contentType: avatarFile.type });
 
     if (uploadError) {
-      return { error: `Gagal mengunggah foto: ${uploadError.message}` };
+      return { error: toUserError(uploadError, "Gagal mengunggah foto.") };
     }
 
     const {
@@ -165,7 +166,7 @@ export async function updateProfileAction(
     .eq("id", user.id);
 
   if (error) {
-    return { error: error.message };
+    return { error: toUserError(error, "Gagal menyimpan profil.") };
   }
 
   revalidatePath("/profile");
@@ -196,7 +197,7 @@ export async function updateOwnPasswordAction(
   const { error } = await supabase.auth.updateUser({ password: newPassword });
 
   if (error) {
-    return { error: error.message };
+    return { error: toUserError(error, "Gagal mengubah kata sandi.") };
   }
 
   return { success: "Kata sandi berhasil diubah." };
