@@ -168,7 +168,7 @@ export default async function CoachAttendancePage({
       />
 
       {/* Rekap Kehadiran Adil Berbasis join_date (FR-08) */}
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
+      <section className="card p-6">
         <h3 className="mb-1 text-lg font-bold text-slate-900">
           Rekap Komitmen Semester ({activeSemester.name})
         </h3>
@@ -177,7 +177,7 @@ export default async function CoachAttendancePage({
         </p>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="data-table w-full text-left text-sm">
             <thead className="border-b border-slate-200 text-xs uppercase text-slate-600">
               <tr>
                 <th className="py-3 pr-4">Atlet</th>
@@ -191,23 +191,23 @@ export default async function CoachAttendancePage({
             <tbody className="divide-y divide-slate-100">
               {commitmentRows.map((row) => (
                 <tr key={row.athlete.id}>
-                  <td className="py-3 pr-4">
+                  <td data-label="Atlet" className="py-3 pr-4">
                     <p className="font-semibold text-slate-900">{row.athlete.full_name}</p>
                     <p className="text-xs text-slate-500">Gabung {row.athlete.join_date}</p>
                   </td>
-                  <td className="py-3 pr-4 font-mono text-slate-800">
+                  <td data-label="Air" className="py-3 pr-4 font-mono text-slate-800">
                     {row.poolPresent}/{row.poolTotal}
                   </td>
-                  <td className="py-3 pr-4 font-mono text-slate-800">
+                  <td data-label="Darat" className="py-3 pr-4 font-mono text-slate-800">
                     {row.drylandPresent}/{row.drylandTotal}
                   </td>
-                  <td className="py-3 pr-4 font-mono text-slate-700">
+                  <td data-label="S / I / A" className="py-3 pr-4 font-mono text-slate-700">
                     {row.sick} / {row.permit} / {row.absent}
                   </td>
-                  <td className="py-3 pr-4 font-mono font-bold text-slate-900">
+                  <td data-label="Komitmen" className="py-3 pr-4 font-mono font-bold text-slate-900">
                     {row.percentage.toFixed(1)}%
                   </td>
-                  <td className="py-3">
+                  <td data-label="Status" className="py-3">
                     <span
                       className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
                         row.badge.tone === "emerald"
@@ -228,7 +228,7 @@ export default async function CoachAttendancePage({
       </section>
 
       {/* Riwayat Sesi Latihan */}
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
+      <section className="card p-6">
         <h3 className="mb-4 text-lg font-bold text-slate-900">
           Riwayat Sesi Latihan ({sessionList.length})
         </h3>

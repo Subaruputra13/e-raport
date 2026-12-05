@@ -133,9 +133,9 @@ export default async function OfficialReportPdfPage({
       </div>
 
       {/* Dokumen A4 Portrait Resmi (FR-15) */}
-      <article className="mx-auto w-full max-w-[210mm] bg-white p-6 shadow-sm ring-1 ring-slate-200 print:max-w-none print:p-0 print:shadow-none print:ring-0">
+      <article className="mx-auto w-full max-w-[210mm] bg-white p-4 shadow-sm sm:p-6 ring-1 ring-slate-200 print:max-w-none print:p-0 print:shadow-none print:ring-0">
         {/* Kop & Logo Klub */}
-        <header className="flex items-center justify-between border-b-2 border-blue-900 pb-4">
+        <header className="flex flex-col gap-3 border-b-2 border-brand-900 pb-4 sm:flex-row sm:items-center sm:justify-between print:flex-row print:items-center print:justify-between">
           <div className="flex items-center gap-3">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -146,10 +146,10 @@ export default async function OfficialReportPdfPage({
               className="h-14 w-14 shrink-0 object-contain"
             />
             <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-blue-800">
+              <p className="text-xs font-bold uppercase tracking-widest text-brand-800">
                 SF Winner Swimming Club
               </p>
-              <h1 className="text-lg font-extrabold text-slate-900">
+              <h1 className="text-base font-extrabold leading-snug text-slate-900 sm:text-lg">
                 RAPOR EVALUASI SEMESTER — KELOMPOK PRESTASI
               </h1>
               <p className="text-xs text-slate-600">
@@ -159,7 +159,7 @@ export default async function OfficialReportPdfPage({
               </p>
             </div>
           </div>
-          <div className="text-right text-xs text-slate-600">
+          <div className="flex justify-between gap-3 text-xs text-slate-600 sm:block sm:shrink-0 sm:text-right print:block print:text-right">
             <p className="font-bold text-slate-900">
               Status: {report.status === "published" ? "RESMI" : "DRAFT"}
             </p>
@@ -170,7 +170,7 @@ export default async function OfficialReportPdfPage({
         </header>
 
         {/* Profil & Antropometri */}
-        <section className="mt-4 grid grid-cols-2 gap-4 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 text-xs">
+        <section className="mt-4 grid gap-1 sm:grid-cols-2 sm:gap-4 print:grid-cols-2 print:gap-4 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 text-xs">
           <div className="space-y-1">
             <p>
               <span className="font-semibold text-slate-600">Nama Atlet:</span>{" "}
@@ -178,7 +178,7 @@ export default async function OfficialReportPdfPage({
             </p>
             <p>
               <span className="font-semibold text-slate-600">Kelompok Umur (KU):</span>{" "}
-              <span className="font-bold text-blue-900">{report.age_group_ku}</span>
+              <span className="font-bold text-brand-900">{report.age_group_ku}</span>
             </p>
             <p>
               <span className="font-semibold text-slate-600">Tanggal Lahir / Gender:</span>{" "}
@@ -211,10 +211,10 @@ export default async function OfficialReportPdfPage({
 
         {/* Rekap Komitmen Kehadiran */}
         <section className="mt-4">
-          <h2 className="mb-2 text-xs font-extrabold uppercase tracking-wider text-blue-900">
+          <h2 className="mb-2 text-xs font-extrabold uppercase tracking-wider text-brand-900">
             A. Rekapitulasi Komitmen Kehadiran Latihan
           </h2>
-          <div className="grid grid-cols-4 gap-2 text-center text-xs">
+          <div className="grid grid-cols-2 gap-2 text-center text-xs sm:grid-cols-4 print:grid-cols-4">
             <div className="rounded-lg border border-slate-200 p-2.5">
               <p className="text-slate-500">Latihan Air</p>
               <p className="mt-0.5 font-mono text-sm font-bold text-slate-900">
@@ -250,7 +250,7 @@ export default async function OfficialReportPdfPage({
 
         {/* Tabel Capaian Waktu per Ukuran Kolam */}
         <section className="mt-4">
-          <h2 className="mb-2 text-xs font-extrabold uppercase tracking-wider text-blue-900">
+          <h2 className="mb-2 text-xs font-extrabold uppercase tracking-wider text-brand-900">
             B. Capaian Waktu Target &amp; Limit (Dipisahkan per Ukuran Kolam)
           </h2>
           {sortedTargets.length === 0 ? (
@@ -258,7 +258,7 @@ export default async function OfficialReportPdfPage({
               Belum ada nomor target tercatat pada semester ini.
             </p>
           ) : (
-            <table className="w-full border-collapse text-left text-xs">
+            <table className="data-table report-table w-full border-collapse text-left text-xs">
               <thead>
                 <tr className="border-b border-slate-300 bg-slate-100 text-[11px] uppercase text-slate-700">
                   <th className="p-2">Nomor Lomba</th>
@@ -281,21 +281,21 @@ export default async function OfficialReportPdfPage({
                   });
                   return (
                     <tr key={t.id}>
-                      <td className="p-2 font-semibold text-slate-900">
+                      <td data-label="Nomor Lomba" className="p-2 font-semibold text-slate-900">
                         {eventMap.get(t.swim_event_id)?.display_name ?? "-"}
                       </td>
-                      <td className="p-2 font-semibold">
+                      <td data-label="Kolam" className="p-2 font-semibold">
                         {t.pool_course === "lcm_50m" ? "50m" : "25m"}
                       </td>
-                      <td className="p-2 font-mono">{formatMsToSwimTime(t.initial_time_ms)}</td>
-                      <td className="p-2 font-mono">{formatMsToSwimTime(t.target_time_ms)}</td>
-                      <td className="p-2 font-mono">
+                      <td data-label="Awal" className="p-2 font-mono">{formatMsToSwimTime(t.initial_time_ms)}</td>
+                      <td data-label="Target" className="p-2 font-mono">{formatMsToSwimTime(t.target_time_ms)}</td>
+                      <td data-label="Limit" className="p-2 font-mono">
                         {formatMsToSwimTime(t.competition_limit_ms)}
                       </td>
-                      <td className="p-2 font-mono font-bold text-slate-900">
+                      <td data-label="Terbaik" className="p-2 font-mono font-bold text-slate-900">
                         {formatMsToSwimTime(t.best_time_ms)}
                       </td>
-                      <td
+                      <td data-label="Δt"
                         className={`p-2 font-mono font-bold ${
                           ev.deltaMs != null && ev.deltaMs < 0
                             ? "text-emerald-700"
@@ -306,7 +306,7 @@ export default async function OfficialReportPdfPage({
                       >
                         {formatDeltaMs(ev.deltaMs)}
                       </td>
-                      <td className="p-2 font-semibold text-slate-800">
+                      <td data-label="Evaluasi" className="p-2 font-semibold text-slate-800">
                         {ev.label}
                         {ev.isNewPb ? " ★ PB Baru" : ""}
                       </td>
@@ -320,10 +320,10 @@ export default async function OfficialReportPdfPage({
 
         {/* Radar Chart Evaluasi Teknik, Gaya & Fisik/Mental */}
         <section className="mt-5">
-          <h2 className="mb-2 text-xs font-extrabold uppercase tracking-wider text-blue-900">
+          <h2 className="mb-2 text-xs font-extrabold uppercase tracking-wider text-brand-900">
             C. Profil Kompetensi Teknik, Gaya &amp; Fisik-Mental (Skala 1–5)
           </h2>
-          <div className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-3 print:grid-cols-3">
             <RadarChart title="Teknik Balap" points={racePoints} color="#1d4ed8" size={185} />
             <RadarChart title="Penguasaan Gaya" points={strokePoints} color="#047857" size={185} />
             <RadarChart title="Fisik & Mental" points={physPoints} color="#7c3aed" size={185} />
@@ -332,7 +332,7 @@ export default async function OfficialReportPdfPage({
 
         {/* Evaluasi Naratif & Proyeksi */}
         <section className="mt-4 space-y-2 text-xs">
-          <h2 className="text-xs font-extrabold uppercase tracking-wider text-blue-900">
+          <h2 className="text-xs font-extrabold uppercase tracking-wider text-brand-900">
             D. Evaluasi Pelatih &amp; Proyeksi Semester Depan
           </h2>
           <div className="rounded-lg border border-slate-200 p-3">
@@ -344,7 +344,7 @@ export default async function OfficialReportPdfPage({
             <p className="mt-0.5 whitespace-pre-line text-slate-700">
               {report.next_semester_focus || "-"}
             </p>
-            <div className="mt-2 grid grid-cols-2 gap-3 border-t border-slate-200 pt-2">
+            <div className="mt-2 grid gap-3 border-t border-slate-200 pt-2 sm:grid-cols-2 print:grid-cols-2">
               <p>
                 <span className="font-bold text-slate-800">Proyeksi Nomor Lomba:</span>{" "}
                 {report.focus_events_projection || "-"}
@@ -358,7 +358,7 @@ export default async function OfficialReportPdfPage({
         </section>
 
         {/* Blok Tanda Tangan Resmi */}
-        <footer className="mt-6 grid grid-cols-2 gap-8 pt-4 text-center text-xs">
+        <footer className="mt-6 grid grid-cols-2 gap-4 pt-4 text-center text-xs sm:gap-8 print:gap-8">
           <div>
             <p className="text-slate-600">Pelatih Evaluasi</p>
             <div className="h-14" />

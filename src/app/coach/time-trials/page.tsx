@@ -4,16 +4,18 @@ import { deleteTimeTrialAction } from "@/app/actions/coach";
 import { formatMsToSwimTime } from "@/lib/swim-time";
 import type { SplitItem } from "@/types/database";
 import { TimeTrialForm } from "./TimeTrialForm";
+import { FormPanel } from "@/components/FormPanel";
+import { AthleteFilter } from "@/components/AthleteFilter";
 
 const NO_MATCH_ID = "00000000-0000-0000-0000-000000000000";
 
 export default async function CoachTimeTrialsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ err?: string }>;
+  searchParams: Promise<{ err?: string; athlete?: string }>;
 }) {
   const { userId } = await requireAuth(["coach"]);
-  const { err } = await searchParams;
+  const { err, athlete } = await searchParams;
   const supabase = await createClient();
 
   const { data: activeSemester } = await supabase
@@ -38,6 +40,8 @@ export default async function CoachTimeTrialsPage({
     .order("full_name");
 
   const myAthleteIds = (athletes ?? []).map((a) => a.id);
+  // Abaikan id dari alamat halaman yang bukan atlet binaan pelatih ini
+  const selectedAthleteId = athlete && myAthleteIds.includes(athlete) ? athlete : "";
 
   const [{ data: events }, { data: trials }] = await Promise.all([
     supabase
@@ -48,7 +52,14 @@ export default async function CoachTimeTrialsPage({
       .from("time_trials")
       .select("*")
       .eq("semester_id", activeSemester.id)
-      .in("athlete_id", myAthleteIds.length > 0 ? myAthleteIds : [NO_MATCH_ID])
+      .in(
+        "athlete_id",
+        selectedAthleteId
+          ? [selectedAthleteId]
+          : myAthleteIds.length > 0
+            ? myAthleteIds
+            : [NO_MATCH_ID]
+      )
       .order("recorded_date", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(50),
@@ -73,10 +84,7 @@ export default async function CoachTimeTrialsPage({
         </div>
       )}
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
-        <h2 className="mb-1 text-lg font-bold text-slate-900">
-          Input Time Trial &amp; Kejuaraan Resmi (FR-10 &amp; FR-11)
-        </h2>
+      <FormPanel title="Input Time Trial & Kejuaraan Resmi" defaultOpen>
         <p className="mb-4 text-xs text-slate-500">
           Semester Aktif: {activeSemester.name} • Best Time pada Target Semester tersinkronisasi otomatis.
         </p>
@@ -90,18 +98,25 @@ export default async function CoachTimeTrialsPage({
           athletes={(athletes ?? []).filter((a) => a.is_active)}
           events={events ?? []}
         />
-      </section>
+      </FormPanel>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
+      <section className="card p-6">
         <h2 className="mb-4 text-lg font-bold text-slate-900">
           Riwayat Time Trial Atlet Binaan Saya ({trials?.length ?? 0})
         </h2>
 
+        <AthleteFilter
+          options={[...athleteMap].map(([id, label]) => ({ id, label }))}
+          selected={selectedAthleteId}
+        />
+
         {!trials?.length ? (
-          <p className="text-sm text-slate-500">Belum ada catatan waktu di semester ini.</p>
+          <p className="text-sm text-slate-500">{selectedAthleteId
+              ? "Atlet ini belum punya catatan waktu di semester ini."
+              : "Belum ada catatan waktu di semester ini."}</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="data-table w-full text-left text-sm">
               <thead className="border-b border-slate-200 text-xs uppercase text-slate-600">
                 <tr>
                   <th className="py-3 pr-4">Tanggal &amp; Event</th>
@@ -118,14 +133,14 @@ export default async function CoachTimeTrialsPage({
                     : [];
                   return (
                     <tr key={tr.id} className="align-top">
-                      <td className="py-3 pr-4">
+                      <td data-label="Tanggal & Event" className="py-3 pr-4">
                         <p className="font-semibold text-slate-900">{tr.recorded_date}</p>
                         <p className="text-xs text-slate-600">{tr.event_name}</p>
                         <span className="mt-0.5 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">
                           {tr.source === "official_meet" ? "Kejuaraan Resmi" : "Time Trial"}
                         </span>
                       </td>
-                      <td className="py-3 pr-4">
+                      <td data-label="Atlet & Nomor" className="py-3 pr-4">
                         <p className="font-semibold text-slate-900">
                           {athleteMap.get(tr.athlete_id) ?? tr.athlete_id}
                         </p>
@@ -133,12 +148,12 @@ export default async function CoachTimeTrialsPage({
                           {eventMap.get(tr.swim_event_id) ?? tr.swim_event_id}
                         </p>
                       </td>
-                      <td className="py-3 pr-4">
+                      <td data-label="Kolam" className="py-3 pr-4">
                         <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-800">
                           {tr.pool_course === "lcm_50m" ? "50m LCM" : "25m SCM"}
                         </span>
                       </td>
-                      <td className="py-3 pr-4">
+                      <td data-label="Hasil / Splits" className="py-3 pr-4">
                         {tr.result_status === "valid" ? (
                           <div>
                             <p className="font-mono text-base font-bold text-slate-900">
@@ -166,7 +181,7 @@ export default async function CoachTimeTrialsPage({
                           </div>
                         )}
                       </td>
-                      <td className="py-3">
+                      <td data-label="Aksi" className="py-3">
                         <form action={deleteTimeTrialAction}>
                           <input type="hidden" name="id" value={tr.id} />
                           <button

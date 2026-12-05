@@ -325,7 +325,7 @@ export function AttendanceBoard({
       )}
 
       {/* Pengaturan Sesi Latihan (FR-06) */}
-      <div className="grid gap-3 rounded-xl border border-slate-200 bg-white p-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid gap-3 card p-4 sm:grid-cols-2 lg:grid-cols-4">
         <div>
           <label htmlFor="att_date" className="mb-1 block text-xs font-bold uppercase text-slate-600">
             Tanggal Sesi
@@ -351,7 +351,7 @@ export function AttendanceBoard({
                 onClick={() => setSessionTime(t)}
                 className={`min-h-12 rounded-lg border text-sm font-bold capitalize ${
                   sessionTime === t
-                    ? "border-blue-700 bg-blue-700 text-white"
+                    ? "border-brand-700 bg-brand-700 text-white"
                     : "border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
                 }`}
               >
@@ -371,7 +371,7 @@ export function AttendanceBoard({
               onClick={() => setCategory("pool")}
               className={`min-h-12 rounded-lg border text-sm font-bold ${
                 category === "pool"
-                  ? "border-blue-700 bg-blue-700 text-white"
+                  ? "border-brand-700 bg-brand-700 text-white"
                   : "border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
               }`}
             >
@@ -382,7 +382,7 @@ export function AttendanceBoard({
               onClick={() => setCategory("dryland")}
               className={`min-h-12 rounded-lg border text-sm font-bold ${
                 category === "dryland"
-                  ? "border-blue-700 bg-blue-700 text-white"
+                  ? "border-brand-700 bg-brand-700 text-white"
                   : "border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
               }`}
             >
@@ -407,7 +407,7 @@ export function AttendanceBoard({
       </div>
 
       {/* Ringkasan Cepat + Indikator Draf Lokal */}
-      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white px-4 py-3">
+      <div className="flex flex-wrap items-center justify-between gap-3 card px-4 py-3">
         <div className="flex flex-wrap gap-2 text-xs font-bold">
           <span className="rounded-full bg-emerald-100 px-3 py-1 text-emerald-900">
             Hadir: {counts.present}
@@ -445,7 +445,7 @@ export function AttendanceBoard({
 
       {/* Daftar Quick-Tap Atlet (FR-07) */}
       {eligibleAthletes.length === 0 ? (
-        <div className="rounded-xl border border-slate-200 bg-white p-6 text-sm text-slate-600">
+        <div className="card p-6 text-sm text-slate-600">
           Tidak ada atlet aktif dengan tanggal bergabung ≤ {sessionDate}.
         </div>
       ) : (
@@ -456,7 +456,7 @@ export function AttendanceBoard({
             return (
               <div
                 key={athlete.id}
-                className="rounded-xl border border-slate-200 bg-white p-4"
+                className="card p-4"
               >
                 <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                   <button
@@ -513,12 +513,12 @@ export function AttendanceBoard({
       )}
 
       {/* Tombol Simpan Tepi Kolam */}
-      <div className="sticky bottom-3 z-10 flex flex-wrap gap-3 rounded-xl border border-slate-300 bg-white/95 p-3 shadow-md backdrop-blur">
+      <div className="sticky bottom-[calc(5rem+env(safe-area-inset-bottom))] z-10 md:bottom-3 flex flex-wrap gap-3 rounded-xl border border-slate-300 bg-white/95 p-3 shadow-md backdrop-blur">
         <button
           type="button"
           onClick={handleSave}
           disabled={isPending || isLoadingSession || eligibleAthletes.length === 0}
-          className="min-h-12 flex-1 rounded-lg bg-blue-700 px-6 text-base font-bold text-white hover:bg-blue-800 disabled:opacity-60"
+          className="min-h-12 flex-1 rounded-lg bg-brand-700 px-6 text-base font-bold text-white hover:bg-brand-800 disabled:opacity-60"
         >
           {isLoadingSession
             ? "Memuat data sesi..."

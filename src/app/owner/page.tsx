@@ -4,11 +4,12 @@ import { AppShell } from "@/components/AppShell";
 import { createClient } from "@/lib/supabase/server";
 import { calculateKuGroup } from "@/lib/domain";
 import { formatDeltaMs, formatMsToSwimTime } from "@/lib/swim-time";
+import { StatCard } from "@/components/StatCard";
 
 function chipClass(active: boolean): string {
   return `inline-flex min-h-12 items-center rounded-lg border px-4 text-sm font-semibold ${
     active
-      ? "border-blue-700 bg-blue-700 text-white"
+      ? "border-brand-700 bg-brand-700 text-white"
       : "border-slate-300 bg-white text-slate-800 hover:bg-slate-100"
   }`;
 }
@@ -213,59 +214,36 @@ export default async function OwnerHomePage({
         </nav>
 
         {/* Kartu KPI Utama (FR-16.1) */}
-        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <p className="text-xs font-semibold uppercase text-slate-500">
-              Total Atlet Aktif
-            </p>
-            <p className="mt-2 font-mono text-3xl font-bold text-slate-900">
-              {athleteList.length}
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              {sessionList.length} sesi tercatat semester ini
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <p className="text-xs font-semibold uppercase text-slate-500">
-              Rata-rata Kehadiran
-            </p>
-            <p className="mt-2 font-mono text-xl font-bold text-slate-900">
-              Air {avgPoolPct.toFixed(1)}%
-            </p>
-            <p className="font-mono text-sm font-semibold text-slate-600">
-              Darat {avgDryPct.toFixed(1)}%
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <p className="text-xs font-semibold uppercase text-slate-500">
-              Target / Limit Tercapai
-            </p>
-            <p className="mt-2 font-mono text-3xl font-bold text-emerald-700">
-              {targetHitRate.toFixed(1)}%
-            </p>
-            <p className="mt-1 text-xs text-slate-500">
-              {achievedTargets} dari {targetList.length} nomor target
-            </p>
-          </div>
-
-          <div className="rounded-xl border border-slate-200 bg-white p-5">
-            <p className="text-xs font-semibold uppercase text-slate-500">
-              Progres E-Rapor
-            </p>
-            <p className="mt-2 font-mono text-2xl font-bold text-blue-800">
-              {publishedCount} Terbit
-            </p>
-            <p className="mt-1 text-xs text-slate-600">
-              {draftCount} Draft • {notCreatedCount} Belum Dibuat
-            </p>
-          </div>
+        <section className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+          <StatCard
+            icon="swim"
+            label="Total Atlet Aktif"
+            value={athleteList.length}
+            hint={`${sessionList.length} sesi tercatat semester ini`}
+          />
+          <StatCard
+            icon="check"
+            label="Rata-rata Kehadiran"
+            value={`Air ${avgPoolPct.toFixed(1)}%`}
+            hint={`Darat ${avgDryPct.toFixed(1)}%`}
+          />
+          <StatCard
+            icon="target"
+            label="Target / Limit Tercapai"
+            value={`${targetHitRate.toFixed(1)}%`}
+            hint={`${achievedTargets} dari ${targetList.length} nomor target`}
+          />
+          <StatCard
+            icon="file"
+            label="Progres E-Rapor"
+            value={`${publishedCount} Terbit`}
+            hint={`${draftCount} Draft • ${notCreatedCount} Belum Dibuat`}
+          />
         </section>
 
         {/* Top Improvers (FR-16.2) & Attendance Watchlist (FR-16.3) */}
         <div className="grid gap-6 lg:grid-cols-2">
-          <section className="rounded-xl border border-slate-200 bg-white p-6">
+          <section className="card p-6">
             <h2 className="mb-1 text-lg font-bold text-slate-900">
               Top Improvers (Penajaman Waktu)
             </h2>
@@ -279,7 +257,7 @@ export default async function OwnerHomePage({
               </p>
             ) : (
               <div className="overflow-x-auto">
-                <table className="w-full text-left text-xs sm:text-sm">
+                <table className="data-table w-full text-left text-xs sm:text-sm">
                   <thead className="border-b border-slate-200 text-xs uppercase text-slate-600">
                     <tr>
                       <th className="py-2 pr-3">#</th>
@@ -291,22 +269,22 @@ export default async function OwnerHomePage({
                   <tbody className="divide-y divide-slate-100">
                     {improvers.slice(0, 10).map((item, idx) => (
                       <tr key={item.targetId}>
-                        <td className="py-2.5 pr-3 font-mono font-bold text-slate-500">
+                        <td data-label="#" className="py-2.5 pr-3 font-mono font-bold text-slate-500">
                           {idx + 1}
                         </td>
-                        <td className="py-2.5 pr-3">
+                        <td data-label="Atlet & Nomor" className="py-2.5 pr-3">
                           <p className="font-semibold text-slate-900">{item.athleteName}</p>
                           <p className="text-xs text-slate-600">
                             {item.eventName} • {item.poolCourse}
                           </p>
                         </td>
-                        <td className="py-2.5 pr-3 font-mono text-slate-800">
+                        <td data-label="Awal → Terbaik" className="py-2.5 pr-3 font-mono text-slate-800">
                           {formatMsToSwimTime(item.initialMs)} →{" "}
                           <span className="font-bold text-slate-900">
                             {formatMsToSwimTime(item.bestMs)}
                           </span>
                         </td>
-                        <td className="py-2.5 font-mono font-bold text-emerald-700">
+                        <td data-label="Δt (%)" className="py-2.5 font-mono font-bold text-emerald-700">
                           {formatDeltaMs(item.deltaMs)} (-{item.improvePct.toFixed(2)}%)
                         </td>
                       </tr>
@@ -317,7 +295,7 @@ export default async function OwnerHomePage({
             )}
           </section>
 
-          <section className="rounded-xl border border-slate-200 bg-white p-6">
+          <section className="card p-6">
             <h2 className="mb-1 text-lg font-bold text-slate-900">
               Attendance Watchlist (&lt; 80%)
             </h2>
@@ -354,7 +332,7 @@ export default async function OwnerHomePage({
         </div>
 
         {/* Rapor Terbit Semester Ini (Read-Only) */}
-        <section className="rounded-xl border border-slate-200 bg-white p-6">
+        <section className="card p-6">
           <h2 className="mb-4 text-lg font-bold text-slate-900">
             E-Rapor Terbit Semester Ini ({publishedReports.length})
           </h2>

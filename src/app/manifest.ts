@@ -8,8 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
       "Portal Monitoring & E-Rapor Atlet Kelompok Prestasi SF Winner Swimming Club",
     start_url: "/",
     display: "standalone",
-    background_color: "#f8fafc",
-    theme_color: "#1e3a8a",
+    background_color: "#f0f9ff",
+    theme_color: "#0369a1",
     orientation: "portrait",
     icons: [
       {

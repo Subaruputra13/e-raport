@@ -3,6 +3,7 @@ import { calculateKuGroup } from "@/lib/domain";
 import { toggleAthleteActiveAction } from "@/app/actions/admin";
 import { AthleteAssignmentForm } from "./AthleteAssignmentForm";
 import { CreateAthleteForm } from "./CreateAthleteForm";
+import { FormPanel } from "@/components/FormPanel";
 
 export default async function AdminAthletesPage({
   searchParams,
@@ -65,14 +66,11 @@ export default async function AdminAthletesPage({
         </div>
       )}
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
-        <h2 className="mb-4 text-lg font-bold text-slate-900">
-          Tambah Atlet Kelompok Prestasi (FR-04)
-        </h2>
+      <FormPanel title="Tambah Atlet Kelompok Prestasi">
         <CreateAthleteForm branches={branchList} coaches={coachList} />
-      </section>
+      </FormPanel>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
+      <section className="card p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-bold text-slate-900">
             Daftar Atlet ({athletes?.length ?? 0})
@@ -88,7 +86,7 @@ export default async function AdminAthletesPage({
         </p>
 
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="data-table w-full text-left text-sm">
             <thead className="border-b border-slate-200 text-xs uppercase text-slate-600">
               <tr>
                 <th className="py-3 pr-4">Atlet</th>
@@ -103,7 +101,7 @@ export default async function AdminAthletesPage({
             <tbody className="divide-y divide-slate-100">
               {(athletes ?? []).map((a) => (
                 <tr key={a.id}>
-                  <td className="py-3 pr-4">
+                  <td data-label="Atlet" className="py-3 pr-4">
                     <p className="font-semibold text-slate-900">
                       {a.full_name}
                       {a.nickname ? ` (${a.nickname})` : ""}
@@ -113,7 +111,7 @@ export default async function AdminAthletesPage({
                       {a.nisn_or_member_id ? ` • ${a.nisn_or_member_id}` : ""}
                     </p>
                   </td>
-                  <td className="py-3 pr-4">
+                  <td data-label="Cabang & Pelatih" className="py-3 pr-4">
                     <p className="mb-1 text-xs text-slate-600">{branchMap.get(a.branch_id) ?? "-"}</p>
                     <AthleteAssignmentForm
                       // React 19 mereset form setelah server action; remount agar pilihan sesuai data tersimpan
@@ -126,14 +124,14 @@ export default async function AdminAthletesPage({
                       coaches={coachList}
                     />
                   </td>
-                  <td className="py-3 pr-4">
-                    <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-800">
+                  <td data-label={`KU (${refYear})`} className="py-3 pr-4">
+                    <span className="rounded-full bg-brand-50 px-2.5 py-1 text-xs font-semibold text-brand-800">
                       {calculateKuGroup(a.birth_date, refYear)}
                     </span>
                   </td>
-                  <td className="py-3 pr-4 text-slate-700">{a.main_stroke ?? "-"}</td>
-                  <td className="py-3 pr-4 text-slate-700">{a.join_date}</td>
-                  <td className="py-3 pr-4">
+                  <td data-label="Gaya Utama" className="py-3 pr-4 text-slate-700">{a.main_stroke ?? "-"}</td>
+                  <td data-label="Tgl Gabung" className="py-3 pr-4 text-slate-700">{a.join_date}</td>
+                  <td data-label="Status" className="py-3 pr-4">
                     <span
                       className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
                         a.is_active
@@ -144,7 +142,7 @@ export default async function AdminAthletesPage({
                       {a.is_active ? "Aktif" : "Nonaktif"}
                     </span>
                   </td>
-                  <td className="py-3">
+                  <td data-label="Aksi" className="py-3">
                     <form action={toggleAthleteActiveAction}>
                       <input type="hidden" name="id" value={a.id} />
                       <input

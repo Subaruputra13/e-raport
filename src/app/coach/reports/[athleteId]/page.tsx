@@ -98,7 +98,7 @@ export default async function CoachAthleteReportPage({
         <div>
           <Link
             href="/coach/reports"
-            className="text-xs font-semibold text-blue-700 hover:underline"
+            className="text-xs font-semibold text-brand-700 hover:underline"
           >
             ← Kembali ke Daftar E-Rapor
           </Link>

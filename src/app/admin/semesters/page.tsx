@@ -4,6 +4,7 @@ import {
   toggleReportOpenAction,
 } from "@/app/actions/admin";
 import { CreateSemesterForm } from "./CreateSemesterForm";
+import { FormPanel } from "@/components/FormPanel";
 
 export default async function AdminSemestersPage({
   searchParams,
@@ -28,14 +29,11 @@ export default async function AdminSemestersPage({
         </div>
       )}
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
-        <h2 className="mb-4 text-lg font-bold text-slate-900">
-          Tambah Periode Semester (FR-03)
-        </h2>
+      <FormPanel title="Tambah Periode Semester">
         <CreateSemesterForm />
-      </section>
+      </FormPanel>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
+      <section className="card p-6">
         <h2 className="mb-4 text-lg font-bold text-slate-900">
           Daftar Semester ({semesters?.length ?? 0})
         </h2>
@@ -53,7 +51,7 @@ export default async function AdminSemestersPage({
                   <div className="flex flex-wrap items-center gap-2">
                     <h3 className="font-bold text-slate-900">{s.name}</h3>
                     {s.is_active && (
-                      <span className="rounded-full bg-blue-100 px-2.5 py-0.5 text-xs font-semibold text-blue-800">
+                      <span className="rounded-full bg-brand-100 px-2.5 py-0.5 text-xs font-semibold text-brand-800">
                         Semester Aktif
                       </span>
                     )}
@@ -81,7 +79,7 @@ export default async function AdminSemestersPage({
                       <input type="hidden" name="id" value={s.id} />
                       <button
                         type="submit"
-                        className="min-h-12 rounded-lg bg-blue-700 px-4 text-xs font-semibold text-white hover:bg-blue-800"
+                        className="min-h-12 rounded-lg bg-brand-700 px-4 text-xs font-semibold text-white hover:bg-brand-800"
                       >
                         Jadikan Aktif
                       </button>

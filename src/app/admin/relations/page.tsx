@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { deleteParentAthleteAction } from "@/app/actions/admin";
 import { CreateRelationForm } from "./CreateRelationForm";
+import { FormPanel } from "@/components/FormPanel";
 
 export default async function AdminRelationsPage({
   searchParams,
@@ -51,17 +52,14 @@ export default async function AdminRelationsPage({
         </div>
       )}
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
-        <h2 className="mb-4 text-lg font-bold text-slate-900">
-          Hubungkan Orang Tua &amp; Atlet (FR-05)
-        </h2>
+      <FormPanel title="Hubungkan Orang Tua & Atlet">
         <CreateRelationForm
           parents={(parents ?? []).filter((p) => p.is_active)}
           athletes={(athletes ?? []).filter((a) => a.is_active)}
         />
-      </section>
+      </FormPanel>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
+      <section className="card p-6">
         <h2 className="mb-4 text-lg font-bold text-slate-900">
           Daftar Relasi ({relations?.length ?? 0})
         </h2>
@@ -70,7 +68,7 @@ export default async function AdminRelationsPage({
           <p className="text-sm text-slate-500">Belum ada relasi Orang Tua ↔ Atlet.</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="data-table w-full text-left text-sm">
               <thead className="border-b border-slate-200 text-xs uppercase text-slate-600">
                 <tr>
                   <th className="py-3 pr-4">Orang Tua</th>
@@ -82,14 +80,14 @@ export default async function AdminRelationsPage({
               <tbody className="divide-y divide-slate-100">
                 {relations.map((r) => (
                   <tr key={r.id}>
-                    <td className="py-3 pr-4 font-semibold text-slate-900">
+                    <td data-label="Orang Tua" className="py-3 pr-4 font-semibold text-slate-900">
                       {parentMap.get(r.parent_id) ?? r.parent_id}
                     </td>
-                    <td className="py-3 pr-4 text-slate-700">{r.relationship}</td>
-                    <td className="py-3 pr-4 font-semibold text-slate-900">
+                    <td data-label="Hubungan" className="py-3 pr-4 text-slate-700">{r.relationship}</td>
+                    <td data-label="Atlet" className="py-3 pr-4 font-semibold text-slate-900">
                       {athleteMap.get(r.athlete_id) ?? r.athlete_id}
                     </td>
-                    <td className="py-3">
+                    <td data-label="Aksi" className="py-3">
                       <form action={deleteParentAthleteAction}>
                         <input type="hidden" name="id" value={r.id} />
                         <button

@@ -28,7 +28,7 @@ export function ProfileForms({
 
   return (
     <div className="grid gap-6 md:grid-cols-2">
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
+      <section className="card p-6">
         <h2 className="mb-4 text-lg font-bold text-slate-900">Data Profil</h2>
         <form action={profileAction} className="space-y-4">
           {profileState.error && (
@@ -76,7 +76,7 @@ export function ProfileForms({
               type="text"
               required
               defaultValue={profile.full_name}
-              className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-base text-slate-900 focus:border-blue-600 focus:outline-none"
+              className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-base text-slate-900 focus:border-brand-600 focus:outline-none"
             />
           </div>
 
@@ -90,7 +90,7 @@ export function ProfileForms({
               type="tel"
               defaultValue={profile.phone ?? ""}
               placeholder="628xxxxxxxxxx"
-              className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-base text-slate-900 focus:border-blue-600 focus:outline-none"
+              className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-base text-slate-900 focus:border-brand-600 focus:outline-none"
             />
           </div>
 
@@ -110,14 +110,14 @@ export function ProfileForms({
           <button
             type="submit"
             disabled={profilePending}
-            className="min-h-12 w-full rounded-lg bg-blue-700 px-4 text-base font-semibold text-white hover:bg-blue-800 disabled:opacity-60"
+            className="min-h-12 w-full rounded-lg bg-brand-700 px-4 text-base font-semibold text-white hover:bg-brand-800 disabled:opacity-60"
           >
             {profilePending ? "Menyimpan..." : "Simpan Profil"}
           </button>
         </form>
       </section>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
+      <section className="card p-6">
         <h2 className="mb-4 text-lg font-bold text-slate-900">Ganti Kata Sandi</h2>
         <form action={passAction} className="space-y-4">
           {passState.error && (
@@ -142,7 +142,7 @@ export function ProfileForms({
               required
               minLength={8}
               autoComplete="new-password"
-              className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-base text-slate-900 focus:border-blue-600 focus:outline-none"
+              className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-base text-slate-900 focus:border-brand-600 focus:outline-none"
             />
           </div>
 
@@ -157,7 +157,7 @@ export function ProfileForms({
               required
               minLength={8}
               autoComplete="new-password"
-              className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-base text-slate-900 focus:border-blue-600 focus:outline-none"
+              className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-base text-slate-900 focus:border-brand-600 focus:outline-none"
             />
           </div>
 

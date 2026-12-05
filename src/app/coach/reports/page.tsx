@@ -66,14 +66,14 @@ export default async function CoachReportsPage() {
         </div>
       )}
 
-      <div className="rounded-xl border border-slate-200 bg-white p-6">
+      <div className="card p-6">
         {(athletes ?? []).length === 0 && (
           <p className="mb-4 text-sm text-slate-600">
             Anda belum memiliki atlet binaan. Minta Admin menetapkan pelatih penanggung jawab atlet.
           </p>
         )}
         <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
+          <table className="data-table w-full text-left text-sm">
             <thead className="border-b border-slate-200 text-xs uppercase text-slate-600">
               <tr>
                 <th className="py-3 pr-4">Atlet Binaan</th>
@@ -87,14 +87,14 @@ export default async function CoachReportsPage() {
                 const rep = reportMap.get(a.id);
                 return (
                   <tr key={a.id}>
-                    <td className="py-3 pr-4 font-semibold text-slate-900">
+                    <td data-label="Atlet Binaan" className="py-3 pr-4 font-semibold text-slate-900">
                       {a.full_name}
                       {a.nickname ? ` (${a.nickname})` : ""}
                     </td>
-                    <td className="py-3 pr-4 text-slate-700">
+                    <td data-label={`KU (${activeSemester.academic_year})`} className="py-3 pr-4 text-slate-700">
                       {calculateKuGroup(a.birth_date, activeSemester.academic_year)}
                     </td>
-                    <td className="py-3 pr-4">
+                    <td data-label="Status Rapor" className="py-3 pr-4">
                       {!rep ? (
                         <span className="rounded-full bg-slate-100 px-2.5 py-1 text-xs font-semibold text-slate-600">
                           Belum Dibuat
@@ -109,11 +109,11 @@ export default async function CoachReportsPage() {
                         </span>
                       )}
                     </td>
-                    <td className="py-3">
+                    <td data-label="Aksi" className="py-3">
                       <div className="flex flex-wrap gap-2">
                         <Link
                           href={`/coach/reports/${a.id}`}
-                          className="inline-flex min-h-12 items-center rounded-lg bg-blue-700 px-4 text-xs font-bold text-white hover:bg-blue-800"
+                          className="inline-flex min-h-12 items-center rounded-lg bg-brand-700 px-4 text-xs font-bold text-white hover:bg-brand-800"
                         >
                           {rep?.status === "published"
                             ? "Detail & Kirim WA"

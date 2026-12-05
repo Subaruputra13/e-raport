@@ -7,6 +7,8 @@ import {
   formatMsToSwimTime,
 } from "@/lib/swim-time";
 import { TargetForm } from "./TargetForm";
+import { FormPanel } from "@/components/FormPanel";
+import { AthleteFilter } from "@/components/AthleteFilter";
 
 const TONE_CLASS = {
   slate: "bg-slate-100 text-slate-700",
@@ -21,10 +23,10 @@ const NO_MATCH_ID = "00000000-0000-0000-0000-000000000000";
 export default async function CoachTargetsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ err?: string }>;
+  searchParams: Promise<{ err?: string; athlete?: string }>;
 }) {
   const { userId } = await requireAuth(["coach"]);
-  const { err } = await searchParams;
+  const { err, athlete } = await searchParams;
   const supabase = await createClient();
 
   const { data: activeSemester } = await supabase
@@ -49,6 +51,8 @@ export default async function CoachTargetsPage({
     .order("full_name");
 
   const myAthleteIds = (athletes ?? []).map((a) => a.id);
+  // Abaikan id dari alamat halaman yang bukan atlet binaan pelatih ini
+  const selectedAthleteId = athlete && myAthleteIds.includes(athlete) ? athlete : "";
 
   const [{ data: events }, { data: targets }] = await Promise.all([
     supabase
@@ -70,6 +74,13 @@ export default async function CoachTargetsPage({
     ])
   );
   const eventMap = new Map((events ?? []).map((e) => [e.id, e.display_name]));
+  const shownTargets = (targets ?? []).filter(
+    (t) => !selectedAthleteId || t.athlete_id === selectedAthleteId
+  );
+  const filterOptions = [...athleteMap].map(([id, name]) => ({
+    id,
+    label: `${name} (${(targets ?? []).filter((t) => t.athlete_id === id).length})`,
+  }));
 
   return (
     <div className="space-y-6">
@@ -82,10 +93,7 @@ export default async function CoachTargetsPage({
         </div>
       )}
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
-        <h2 className="mb-1 text-lg font-bold text-slate-900">
-          Tetapkan Target &amp; Limit Semester (FR-09)
-        </h2>
+      <FormPanel title="Tetapkan Target & Limit Semester" defaultOpen>
         <p className="mb-4 text-xs text-slate-500">
           Semester Aktif: {activeSemester.name} • Dipisahkan per ukuran kolam 50m (LCM) &amp; 25m (SCM).
         </p>
@@ -100,18 +108,22 @@ export default async function CoachTargetsPage({
           events={events ?? []}
           existingTargets={targets ?? []}
         />
-      </section>
+      </FormPanel>
 
-      <section className="rounded-xl border border-slate-200 bg-white p-6">
+      <section className="card p-6">
         <h2 className="mb-4 text-lg font-bold text-slate-900">
-          Target Atlet Binaan Saya ({targets?.length ?? 0})
+          Target Atlet Binaan Saya ({shownTargets.length})
         </h2>
 
-        {!targets?.length ? (
-          <p className="text-sm text-slate-500">Belum ada target tercatat di semester ini.</p>
+        <AthleteFilter options={filterOptions} selected={selectedAthleteId} />
+
+        {!shownTargets.length ? (
+          <p className="text-sm text-slate-500">{selectedAthleteId
+              ? "Atlet ini belum punya target di semester ini."
+              : "Belum ada target tercatat di semester ini."}</p>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left text-sm">
+            <table className="data-table w-full text-left text-sm">
               <thead className="border-b border-slate-200 text-xs uppercase text-slate-600">
                 <tr>
                   <th className="py-3 pr-4">Atlet &amp; Nomor</th>
@@ -124,7 +136,7 @@ export default async function CoachTargetsPage({
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100">
-                {targets.map((t) => {
+                {shownTargets.map((t) => {
                   const evalRes = evaluateTargetStatus({
                     initialMs: t.initial_time_ms,
                     targetMs: t.target_time_ms,
@@ -133,7 +145,7 @@ export default async function CoachTargetsPage({
                   });
                   return (
                     <tr key={t.id} className="align-top">
-                      <td className="py-3 pr-4">
+                      <td data-label="Atlet & Nomor" className="py-3 pr-4">
                         <p className="font-semibold text-slate-900">
                           {athleteMap.get(t.athlete_id) ?? t.athlete_id}
                         </p>
@@ -141,15 +153,15 @@ export default async function CoachTargetsPage({
                           {eventMap.get(t.swim_event_id) ?? t.swim_event_id}
                         </p>
                       </td>
-                      <td className="py-3 pr-4">
+                      <td data-label="Kolam" className="py-3 pr-4">
                         <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-800">
                           {t.pool_course === "lcm_50m" ? "50m LCM" : "25m SCM"}
                         </span>
                       </td>
-                      <td className="py-3 pr-4 font-mono text-slate-800">
+                      <td data-label="Awal" className="py-3 pr-4 font-mono text-slate-800">
                         {formatMsToSwimTime(t.initial_time_ms)}
                       </td>
-                      <td className="py-3 pr-4 font-mono text-slate-800">
+                      <td data-label="Target / Limit" className="py-3 pr-4 font-mono text-slate-800">
                         <p>{formatMsToSwimTime(t.target_time_ms)}</p>
                         {t.competition_limit_ms && (
                           <p className="text-xs text-slate-500">
@@ -157,7 +169,7 @@ export default async function CoachTargetsPage({
                           </p>
                         )}
                       </td>
-                      <td className="py-3 pr-4 font-mono">
+                      <td data-label="Terbaik (Δt)" className="py-3 pr-4 font-mono">
                         <p className="font-bold text-slate-900">
                           {formatMsToSwimTime(t.best_time_ms)}
                         </p>
@@ -175,7 +187,7 @@ export default async function CoachTargetsPage({
                           </p>
                         )}
                       </td>
-                      <td className="py-3 pr-4">
+                      <td data-label="Evaluasi Otomatis" className="py-3 pr-4">
                         <div className="flex flex-wrap gap-1.5">
                           <span
                             className={`rounded-full px-2.5 py-1 text-xs font-semibold ${TONE_CLASS[evalRes.tone]}`}
@@ -183,13 +195,13 @@ export default async function CoachTargetsPage({
                             {evalRes.label}
                           </span>
                           {evalRes.isNewPb && (
-                            <span className="rounded-full bg-blue-700 px-2 py-1 text-xs font-bold text-white">
+                            <span className="rounded-full bg-brand-700 px-2 py-1 text-xs font-bold text-white">
                               PB Baru
                             </span>
                           )}
                         </div>
                       </td>
-                      <td className="py-3">
+                      <td data-label="Aksi" className="py-3">
                         <form action={deleteSemesterTargetAction}>
                           <input type="hidden" name="id" value={t.id} />
                           <button

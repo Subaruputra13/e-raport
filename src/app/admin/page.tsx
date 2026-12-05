@@ -1,5 +1,5 @@
-import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
+import { StatCard } from "@/components/StatCard";
 
 export default async function AdminHomePage() {
   const supabase = await createClient();
@@ -30,51 +30,19 @@ export default async function AdminHomePage() {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <Link
-          href="/admin/users"
-          className="rounded-xl border border-slate-200 bg-white p-5 hover:border-blue-500"
-        >
-          <p className="text-xs font-semibold uppercase text-slate-500">Akun Aktif</p>
-          <p className="mt-2 text-3xl font-bold text-slate-900">{userCount ?? 0}</p>
-        </Link>
-
-        <Link
-          href="/admin/athletes"
-          className="rounded-xl border border-slate-200 bg-white p-5 hover:border-blue-500"
-        >
-          <p className="text-xs font-semibold uppercase text-slate-500">Atlet Aktif</p>
-          <p className="mt-2 text-3xl font-bold text-slate-900">{athleteCount ?? 0}</p>
-        </Link>
-
-        <Link
-          href="/admin/relations"
-          className="rounded-xl border border-slate-200 bg-white p-5 hover:border-blue-500"
-        >
-          <p className="text-xs font-semibold uppercase text-slate-500">Relasi Ortu</p>
-          <p className="mt-2 text-3xl font-bold text-slate-900">{relationCount ?? 0}</p>
-        </Link>
-
-        <Link
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
+        <StatCard href="/admin/users" icon="users" label="Akun Aktif" value={userCount ?? 0} />
+        <StatCard href="/admin/athletes" icon="swim" label="Atlet Aktif" value={athleteCount ?? 0} />
+        <StatCard href="/admin/relations" icon="link" label="Relasi Ortu" value={relationCount ?? 0} />
+        <StatCard
           href="/admin/semesters"
-          className="rounded-xl border border-slate-200 bg-white p-5 hover:border-blue-500"
-        >
-          <p className="text-xs font-semibold uppercase text-slate-500">Semester Aktif</p>
-          {activeSemester ? (
-            <>
-              <p className="mt-2 text-base font-bold text-slate-900">
-                {activeSemester.name}
-              </p>
-              <p className="mt-1 text-xs font-semibold text-blue-700">
-                Rapor: {activeSemester.is_report_open ? "Dibuka" : "Ditutup"}
-              </p>
-            </>
-          ) : (
-            <p className="mt-2 text-sm font-semibold text-amber-700">
-              Belum ada semester aktif
-            </p>
-          )}
-        </Link>
+          icon="calendar"
+          label="Semester Aktif"
+          value={
+            <span className="text-base">{activeSemester?.name ?? "Belum ada semester aktif"}</span>
+          }
+          hint={activeSemester && `Rapor: ${activeSemester.is_report_open ? "Dibuka" : "Ditutup"}`}
+        />
       </div>
     </div>
   );
