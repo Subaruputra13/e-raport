@@ -1,10 +1,10 @@
 -- ============================================================================
--- FRESH INSTALL: SF Winner E-Rapor (GABUNGAN 0001 + 0002 + 0003 + 0004 + 0005 / REVISI v1.2)
+-- FRESH INSTALL: SF Winner E-Rapor (GABUNGAN 0001 s/d 0006 / REVISI v1.2)
 --
 -- Pakai file ini HANYA untuk proyek Supabase yang masih KOSONG.
 -- Jika 0001 dan 0002 sudah pernah dijalankan, JANGAN jalankan file ini
 -- (akan gagal karena tipe/tabel sudah ada).
--- Cukup jalankan migrasi yang belum pernah dijalankan (0003, 0004, lalu 0005).
+-- Cukup jalankan migrasi yang belum pernah dijalankan, berurutan (0003 s/d 0006).
 --
 -- Cara: Supabase Dashboard -> SQL Editor -> New query -> tempel seluruh isi -> Run.
 -- File ini dibungkus BEGIN/COMMIT: jika ada error, tidak ada yang tersimpan setengah.
@@ -1815,5 +1815,26 @@ BEGIN
     RETURN v_pb;
 END;
 $$;
+
+-- ============================================================================
+-- 0006: NOMOR LOMBA 25m UNTUK EMPAT GAYA
+-- ============================================================================
+
+ALTER TABLE public.swim_events DROP CONSTRAINT IF EXISTS swim_events_distance_m_check;
+ALTER TABLE public.swim_events
+    ADD CONSTRAINT swim_events_distance_m_check
+    CHECK (distance_m IN (25, 50, 100, 200, 400, 800, 1500));
+
+-- Beri jarak antar urutan supaya nomor 25m bisa berada di depan nomor 50m tiap gaya
+UPDATE public.swim_events
+SET sort_order = sort_order * 10
+WHERE NOT EXISTS (SELECT 1 FROM public.swim_events WHERE distance_m = 25);
+
+INSERT INTO public.swim_events (distance_m, stroke, display_name, sort_order) VALUES
+    (25, 'freestyle', '25m Gaya Bebas', 5),
+    (25, 'butterfly', '25m Gaya Kupu-kupu', 65),
+    (25, 'backstroke', '25m Gaya Punggung', 95),
+    (25, 'breaststroke', '25m Gaya Dada', 125)
+ON CONFLICT (distance_m, stroke) DO NOTHING;
 
 COMMIT;
