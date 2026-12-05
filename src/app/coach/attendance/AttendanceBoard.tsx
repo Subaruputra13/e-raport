@@ -320,7 +320,7 @@ export function AttendanceBoard({
           role="alert"
           className="rounded-xl border border-amber-400 bg-amber-50 px-4 py-3 text-sm font-semibold text-amber-900"
         >
-          Mode Offline — perubahan absensi tetap tersimpan otomatis di perangkat ini.
+          Tidak ada internet — perubahan absensi tetap tersimpan otomatis di perangkat ini.
         </div>
       )}
 
@@ -375,7 +375,7 @@ export function AttendanceBoard({
                   : "border-slate-300 bg-white text-slate-800 hover:bg-slate-50"
               }`}
             >
-              Air (Pool)
+              Air (Kolam)
             </button>
             <button
               type="button"
@@ -463,14 +463,14 @@ export function AttendanceBoard({
                     type="button"
                     onClick={() => cycleStatus(athlete.id)}
                     className="min-h-12 text-left"
-                    title="Tap untuk ganti status"
+                    title="Ketuk untuk ganti status"
                   >
                     <p className="text-base font-bold text-slate-900">
                       {athlete.full_name}
                       {athlete.nickname ? ` (${athlete.nickname})` : ""}
                     </p>
                     <p className="text-xs text-slate-500">
-                      Gabung: {athlete.join_date} • Tap nama untuk ubah cepat
+                      Gabung: {athlete.join_date} • Ketuk nama untuk ubah cepat
                     </p>
                   </button>
 

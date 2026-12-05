@@ -31,7 +31,7 @@ export default async function OwnerHomePage({
 
   if (!activeSemester) {
     return (
-      <AppShell profile={profile} title="Executive Dashboard (Owner)">
+      <AppShell profile={profile} title="Ringkasan Pemilik Klub">
         <div className="rounded-xl border border-amber-300 bg-amber-50 p-6 text-sm font-medium text-amber-900">
           Belum ada semester aktif. Minta Admin mengaktifkan semester terlebih dahulu.
         </div>
@@ -186,7 +186,7 @@ export default async function OwnerHomePage({
   const publishedReports = reportList.filter((r) => r.status === "published");
 
   return (
-    <AppShell profile={profile} title="Executive Dashboard (Owner)">
+    <AppShell profile={profile} title="Ringkasan Pemilik Klub">
       <div className="space-y-6">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-sm text-slate-600">
@@ -194,7 +194,7 @@ export default async function OwnerHomePage({
             <span className="font-bold text-slate-900">{activeSemester.name}</span>
           </p>
           <span className="rounded-full bg-slate-200 px-3 py-1 text-xs font-semibold text-slate-700">
-            Akses Read-Only
+            Hanya Lihat
           </span>
         </div>
 
@@ -237,7 +237,7 @@ export default async function OwnerHomePage({
             icon="file"
             label="Progres E-Rapor"
             value={`${publishedCount} Terbit`}
-            hint={`${draftCount} Draft • ${notCreatedCount} Belum Dibuat`}
+            hint={`${draftCount} Draf • ${notCreatedCount} Belum Dibuat`}
           />
         </section>
 
@@ -245,10 +245,10 @@ export default async function OwnerHomePage({
         <div className="grid gap-6 lg:grid-cols-2">
           <section className="card p-6">
             <h2 className="mb-1 text-lg font-bold text-slate-900">
-              Top Improvers (Penajaman Waktu)
+              Peningkatan Waktu Terbaik
             </h2>
             <p className="mb-4 text-xs text-slate-500">
-              Peringkat penajaman waktu terbaik (Δt &lt; 0) terhadap baseline semester ini.
+              Peringkat penajaman waktu terbaik (Δt &lt; 0) terhadap waktu awal semester ini.
             </p>
 
             {improvers.length === 0 ? (
@@ -297,7 +297,7 @@ export default async function OwnerHomePage({
 
           <section className="card p-6">
             <h2 className="mb-1 text-lg font-bold text-slate-900">
-              Attendance Watchlist (&lt; 80%)
+              Pantauan Kehadiran (&lt; 80%)
             </h2>
             <p className="mb-4 text-xs text-slate-500">
               Peringatan dini atlet dengan komitmen kehadiran di bawah 80% sejak tanggal gabung.

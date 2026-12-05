@@ -136,7 +136,7 @@ export default async function CoachAttendancePage({
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="text-xl font-bold text-slate-900">
-            Absensi Cepat Tepi Kolam (FR-06 &amp; FR-07)
+            Absensi Cepat Tepi Kolam
           </h2>
           <p className="text-sm text-slate-600">
             Cabang:{" "}
@@ -173,7 +173,7 @@ export default async function CoachAttendancePage({
           Rekap Komitmen Semester ({activeSemester.name})
         </h3>
         <p className="mb-4 text-xs text-slate-500">
-          Dihitung hanya dari sesi latihan cabang Anda sejak tanggal bergabung (join_date) tiap atlet.
+          Dihitung hanya dari sesi latihan cabang Anda sejak tanggal bergabung tiap atlet.
         </p>
 
         <div className="overflow-x-auto">

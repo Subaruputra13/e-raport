@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { checkAthleteOwnership } from "@/lib/athlete-access";
 import { requireAuth } from "@/lib/auth";
+import { toUserError } from "@/lib/error-message";
 import { createClient } from "@/lib/supabase/server";
 import { validateTrialSplitsAndFinalTime } from "@/lib/swim-time";
 import type {
@@ -103,7 +104,7 @@ export async function saveAttendanceSessionAction(
     .single();
 
   if (sessionErr || !session) {
-    return { ok: false, error: sessionErr?.message ?? "Gagal menyimpan sesi latihan." };
+    return { ok: false, error: toUserError(sessionErr, "Gagal menyimpan sesi latihan.") };
   }
 
   if (payload.records.length > 0) {
@@ -120,7 +121,7 @@ export async function saveAttendanceSessionAction(
       .upsert(rows, { onConflict: "session_id,athlete_id" });
 
     if (attErr) {
-      return { ok: false, error: `Sesi tersimpan, tetapi absensi gagal: ${attErr.message}` };
+      return { ok: false, error: toUserError(attErr, "Sesi tersimpan, tetapi absensi gagal disimpan.") };
     }
   }
 
@@ -208,7 +209,7 @@ export async function upsertSemesterTargetAction(
     return { ok: false, error: "Ukuran kolam tidak valid." };
   }
   if (!Number.isInteger(payload.initialTimeMs) || payload.initialTimeMs <= 0) {
-    return { ok: false, error: "Limit Awal / Baseline wajib diisi dengan waktu valid." };
+    return { ok: false, error: "Waktu Awal wajib diisi dengan waktu valid." };
   }
   if (!Number.isInteger(payload.targetTimeMs) || payload.targetTimeMs <= 0) {
     return { ok: false, error: "Target Pelatih wajib diisi dengan waktu valid." };
@@ -242,7 +243,7 @@ export async function upsertSemesterTargetAction(
     { onConflict: "semester_id,athlete_id,swim_event_id,pool_course" }
   );
 
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: toUserError(error, "Gagal menyimpan target.") };
 
   revalidatePath("/coach");
   revalidatePath("/coach/targets");
@@ -258,7 +259,7 @@ export async function deleteSemesterTargetAction(formData: FormData) {
   const { error } = await supabase.from("semester_targets").delete().eq("id", id);
 
   if (error) {
-    redirect(`/coach/targets?err=${encodeURIComponent(error.message)}`);
+    redirect(`/coach/targets?err=${encodeURIComponent(toUserError(error, "Gagal menghapus target."))}`);
   }
 
   revalidatePath("/coach");
@@ -373,7 +374,7 @@ export async function saveTimeTrialAction(
     coach_id: userId,
   });
 
-  if (error) return { ok: false, error: error.message };
+  if (error) return { ok: false, error: toUserError(error, "Gagal menyimpan hasil time trial.") };
 
   revalidatePath("/coach");
   revalidatePath("/coach/targets");
@@ -390,7 +391,7 @@ export async function deleteTimeTrialAction(formData: FormData) {
   const { error } = await supabase.from("time_trials").delete().eq("id", id);
 
   if (error) {
-    redirect(`/coach/time-trials?err=${encodeURIComponent(error.message)}`);
+    redirect(`/coach/time-trials?err=${encodeURIComponent(toUserError(error, "Gagal menghapus catatan waktu."))}`);
   }
 
   revalidatePath("/coach");

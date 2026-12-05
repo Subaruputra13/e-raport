@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { checkAthleteOwnership } from "@/lib/athlete-access";
 import { requireAuth } from "@/lib/auth";
 import { parseAnthropometryInput } from "@/lib/domain";
+import { toUserError } from "@/lib/error-message";
 import { createClient } from "@/lib/supabase/server";
 import type {
   Json,
@@ -116,9 +117,10 @@ export async function saveSemesterReportAction(
   if (error || !saved) {
     return {
       ok: false,
-      error:
-        error?.message ??
-        "Gagal menyimpan rapor. Pastikan periode rapor sedang dibuka oleh Admin.",
+      error: toUserError(
+        error,
+        "Gagal menyimpan rapor. Pastikan periode rapor sedang dibuka oleh Admin."
+      ),
     };
   }
 
@@ -143,7 +145,7 @@ export async function unpublishReportAction(formData: FormData) {
     .eq("id", reportId);
 
   if (error) {
-    redirect(`/admin/reports?err=${encodeURIComponent(error.message)}`);
+    redirect(`/admin/reports?err=${encodeURIComponent(toUserError(error, "Gagal membatalkan penerbitan rapor."))}`);
   }
 
   revalidatePath("/admin/reports");

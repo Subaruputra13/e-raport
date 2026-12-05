@@ -182,7 +182,7 @@ export function ReportEditor({
         text:
           targetStatus === "published"
             ? "E-Rapor berhasil dipublikasikan dan dikunci. Orang tua kini dapat mengunduh PDF."
-            : "Draft E-Rapor berhasil disimpan.",
+            : "Draf E-Rapor berhasil disimpan.",
       });
       router.refresh();
     });
@@ -193,7 +193,7 @@ export function ReportEditor({
       {status === "published" && (
         <div className="space-y-3 rounded-xl border border-emerald-300 bg-emerald-50 p-5 text-emerald-950">
           <p className="font-bold">
-            Rapor berstatus PUBLISHED (Terkunci bagi Pelatih). Hubungi Admin bila butuh Unpublish untuk revisi.
+            Rapor sudah TERBIT (terkunci bagi Pelatih). Hubungi Admin untuk membatalkan penerbitan bila perlu revisi.
           </p>
           <div className="flex flex-wrap gap-2">
             {reportId && (
@@ -416,7 +416,7 @@ export function ReportEditor({
             onClick={() => submit("draft")}
             className="min-h-12 rounded-lg border border-slate-400 bg-white px-6 text-base font-bold text-slate-900 hover:bg-slate-100 disabled:opacity-60"
           >
-            {isPending ? "Menyimpan..." : "Simpan sebagai Draft"}
+            {isPending ? "Menyimpan..." : "Simpan sebagai Draf"}
           </button>
           <button
             type="button"

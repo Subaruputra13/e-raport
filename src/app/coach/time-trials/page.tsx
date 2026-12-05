@@ -86,7 +86,7 @@ export default async function CoachTimeTrialsPage({
 
       <FormPanel title="Input Time Trial & Kejuaraan Resmi" defaultOpen>
         <p className="mb-4 text-xs text-slate-500">
-          Semester Aktif: {activeSemester.name} • Best Time pada Target Semester tersinkronisasi otomatis.
+          Semester Aktif: {activeSemester.name} • Waktu terbaik pada Target Semester diperbarui otomatis.
         </p>
         {myAthleteIds.length === 0 && (
           <p className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
@@ -122,7 +122,7 @@ export default async function CoachTimeTrialsPage({
                   <th className="py-3 pr-4">Tanggal &amp; Event</th>
                   <th className="py-3 pr-4">Atlet &amp; Nomor</th>
                   <th className="py-3 pr-4">Kolam</th>
-                  <th className="py-3 pr-4">Hasil / Splits</th>
+                  <th className="py-3 pr-4">Hasil / Waktu Lap</th>
                   <th className="py-3">Aksi</th>
                 </tr>
               </thead>
@@ -153,7 +153,7 @@ export default async function CoachTimeTrialsPage({
                           {tr.pool_course === "lcm_50m" ? "50m LCM" : "25m SCM"}
                         </span>
                       </td>
-                      <td data-label="Hasil / Splits" className="py-3 pr-4">
+                      <td data-label="Hasil / Waktu Lap" className="py-3 pr-4">
                         {tr.result_status === "valid" ? (
                           <div>
                             <p className="font-mono text-base font-bold text-slate-900">

@@ -8,7 +8,7 @@ export const ROLE_HOME: Record<UserRole, string> = {
 };
 
 export const ROLE_LABEL: Record<UserRole, string> = {
-  owner: "Owner",
+  owner: "Pemilik",
   admin: "Admin",
   coach: "Pelatih",
   parent: "Orang Tua",
