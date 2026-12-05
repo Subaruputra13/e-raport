@@ -116,3 +116,20 @@ export function getCommitmentStatus(percentage: number): {
   }
   return { label: "Kurang (Perlu Evaluasi Komitmen)", tone: "red" };
 }
+
+/** Daftar pelatih yang berada di cabang tertentu (dipakai form penugasan atlet). */
+export function filterCoachesByBranch<T extends { branch_id: string | null }>(
+  coaches: T[],
+  branchId: string
+): T[] {
+  if (!branchId) return [];
+  return coaches.filter((c) => c.branch_id === branchId);
+}
+
+/** Nama yang tercetak pada tanda tangan "Pelatih Evaluasi" di PDF rapor. */
+export function getEvaluatorSignatureName(
+  evaluatorName: string | null | undefined,
+  coachName: string | null | undefined
+): string {
+  return evaluatorName?.trim() || coachName?.trim() || "Pelatih Evaluasi SF Winner";
+}

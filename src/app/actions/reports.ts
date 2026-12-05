@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { checkAthleteOwnership } from "@/lib/athlete-access";
 import { requireAuth } from "@/lib/auth";
 import { parseAnthropometryInput } from "@/lib/domain";
 import { createClient } from "@/lib/supabase/server";
@@ -40,7 +41,7 @@ function isValidScoreObject(obj: Record<string, number>, keys: string[]): boolea
 export async function saveSemesterReportAction(
   payload: SaveReportPayload
 ): Promise<{ ok: boolean; error?: string; reportId?: string }> {
-  const { userId } = await requireAuth(["coach", "admin"]);
+  const { userId, profile } = await requireAuth(["coach", "admin"]);
 
   if (!payload.semesterId || !payload.athleteId) {
     return { ok: false, error: "Semester dan atlet wajib dipilih." };
@@ -78,6 +79,13 @@ export async function saveSemesterReportAction(
   if (!aCheck.ok) return { ok: false, error: aCheck.error };
 
   const supabase = await createClient();
+  const ownershipError = await checkAthleteOwnership(
+    supabase,
+    profile.role,
+    userId,
+    payload.athleteId
+  );
+  if (ownershipError) return { ok: false, error: ownershipError };
 
   const { data: saved, error } = await supabase
     .from("semester_reports")
@@ -85,7 +93,6 @@ export async function saveSemesterReportAction(
       {
         semester_id: payload.semesterId,
         athlete_id: payload.athleteId,
-        coach_id: userId,
         age_group_ku: payload.ageGroupKu || "-",
         height_cm: hCheck.value,
         weight_kg: wCheck.value,

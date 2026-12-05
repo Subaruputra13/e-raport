@@ -6,6 +6,7 @@ const ADMIN_NAV = [
   { href: "/admin", label: "Ringkasan" },
   { href: "/admin/users", label: "Akun" },
   { href: "/admin/semesters", label: "Semester" },
+  { href: "/admin/branches", label: "Cabang" },
   { href: "/admin/athletes", label: "Atlet" },
   { href: "/admin/relations", label: "Relasi Ortu" },
   { href: "/admin/reports", label: "E-Rapor" },

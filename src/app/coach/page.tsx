@@ -1,10 +1,13 @@
 import Link from "next/link";
+import { requireAuth } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
 export default async function CoachHomePage() {
+  const { userId } = await requireAuth(["coach"]);
   const supabase = await createClient();
 
-  const [{ data: activeSemester }, { count: athleteCount }] = await Promise.all([
+  const [{ data: activeSemester }, { count: athleteCount }, { count: myAthleteCount }] =
+    await Promise.all([
     supabase
       .from("semesters")
       .select("id, name, academic_year, is_report_open")
@@ -14,6 +17,11 @@ export default async function CoachHomePage() {
       .from("athletes")
       .select("id", { count: "exact", head: true })
       .eq("is_active", true),
+    supabase
+      .from("athletes")
+      .select("id", { count: "exact", head: true })
+      .eq("is_active", true)
+      .eq("coach_id", userId),
   ]);
 
   const { count: sessionCount } = activeSemester
@@ -25,7 +33,7 @@ export default async function CoachHomePage() {
 
   return (
     <div className="space-y-6">
-      <div className="grid gap-4 sm:grid-cols-3">
+      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <div className="rounded-xl border border-slate-200 bg-white p-5">
           <p className="text-xs font-semibold uppercase text-slate-500">Semester Aktif</p>
           <p className="mt-2 text-base font-bold text-slate-900">
@@ -39,8 +47,13 @@ export default async function CoachHomePage() {
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-5">
-          <p className="text-xs font-semibold uppercase text-slate-500">Atlet Aktif</p>
+          <p className="text-xs font-semibold uppercase text-slate-500">Atlet Aktif Cabang</p>
           <p className="mt-2 text-3xl font-bold text-slate-900">{athleteCount ?? 0}</p>
+        </div>
+
+        <div className="rounded-xl border border-slate-200 bg-white p-5">
+          <p className="text-xs font-semibold uppercase text-slate-500">Atlet Binaan Saya</p>
+          <p className="mt-2 text-3xl font-bold text-slate-900">{myAthleteCount ?? 0}</p>
         </div>
 
         <div className="rounded-xl border border-slate-200 bg-white p-5">

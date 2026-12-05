@@ -83,18 +83,6 @@ export function CreateSemesterForm() {
         </div>
 
         <div>
-          <label htmlFor="s_coach" className="mb-1 block text-sm font-semibold text-slate-800">
-            Nama Kepala Pelatih (TTD PDF)
-          </label>
-          <input
-            id="s_coach"
-            name="head_coach_name"
-            placeholder="Opsional"
-            className="min-h-12 w-full rounded-lg border border-slate-300 px-3.5 text-base"
-          />
-        </div>
-
-        <div>
           <label htmlFor="s_leader" className="mb-1 block text-sm font-semibold text-slate-800">
             Nama Ketua Klub (TTD PDF)
           </label>

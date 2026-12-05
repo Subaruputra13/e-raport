@@ -1,8 +1,10 @@
 import Link from "next/link";
+import { requireAuth } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { calculateKuGroup } from "@/lib/domain";
 
 export default async function CoachReportsPage() {
+  const { userId } = await requireAuth(["coach"]);
   const supabase = await createClient();
 
   const { data: activeSemester } = await supabase
@@ -24,6 +26,7 @@ export default async function CoachReportsPage() {
       .from("athletes")
       .select("id, full_name, nickname, birth_date")
       .eq("is_active", true)
+      .eq("coach_id", userId)
       .order("full_name"),
     supabase
       .from("semester_reports")
@@ -64,11 +67,16 @@ export default async function CoachReportsPage() {
       )}
 
       <div className="rounded-xl border border-slate-200 bg-white p-6">
+        {(athletes ?? []).length === 0 && (
+          <p className="mb-4 text-sm text-slate-600">
+            Anda belum memiliki atlet binaan. Minta Admin menetapkan pelatih penanggung jawab atlet.
+          </p>
+        )}
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 text-xs uppercase text-slate-600">
               <tr>
-                <th className="py-3 pr-4">Atlet</th>
+                <th className="py-3 pr-4">Atlet Binaan</th>
                 <th className="py-3 pr-4">KU ({activeSemester.academic_year})</th>
                 <th className="py-3 pr-4">Status Rapor</th>
                 <th className="py-3">Aksi</th>

@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { calculateKuGroup } from "@/lib/domain";
 import { toggleAthleteActiveAction } from "@/app/actions/admin";
+import { AthleteAssignmentForm } from "./AthleteAssignmentForm";
 import { CreateAthleteForm } from "./CreateAthleteForm";
 
 export default async function AdminAthletesPage({
@@ -11,7 +12,8 @@ export default async function AdminAthletesPage({
   const { err } = await searchParams;
   const supabase = await createClient();
 
-  const [{ data: athletes }, { data: activeSemester }] = await Promise.all([
+  const [{ data: athletes }, { data: activeSemester }, { data: branches }, { data: coaches }] =
+    await Promise.all([
     supabase
       .from("athletes")
       .select("*")
@@ -21,9 +23,22 @@ export default async function AdminAthletesPage({
       .select("academic_year, name")
       .eq("is_active", true)
       .maybeSingle(),
+    supabase.from("branches").select("id, name, is_active").order("name"),
+    supabase
+      .from("profiles")
+      .select("id, full_name, branch_id, is_active")
+      .eq("role", "coach")
+      .order("full_name"),
   ]);
 
   const refYear = activeSemester?.academic_year ?? new Date().getFullYear();
+  const branchList = branches ?? [];
+  const coachList = coaches ?? [];
+  const branchMap = new Map(branchList.map((b) => [b.id, b.name]));
+  const activeCoachIds = new Set(coachList.filter((c) => c.is_active).map((c) => c.id));
+  const unassigned = (athletes ?? []).filter(
+    (a) => a.is_active && (!a.coach_id || !activeCoachIds.has(a.coach_id))
+  );
 
   return (
     <div className="space-y-6">
@@ -36,11 +51,25 @@ export default async function AdminAthletesPage({
         </div>
       )}
 
+      {unassigned.length > 0 && (
+        <div
+          role="status"
+          className="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm text-amber-900"
+        >
+          <p className="font-semibold">
+            {unassigned.length} atlet aktif belum punya pelatih penanggung jawab yang aktif.
+          </p>
+          <p className="mt-1">
+            Rapor atlet ini belum bisa diisi atau diterbitkan: {unassigned.map((a) => a.full_name).join(", ")}.
+          </p>
+        </div>
+      )}
+
       <section className="rounded-xl border border-slate-200 bg-white p-6">
         <h2 className="mb-4 text-lg font-bold text-slate-900">
           Tambah Atlet Kelompok Prestasi (FR-04)
         </h2>
-        <CreateAthleteForm />
+        <CreateAthleteForm branches={branchList} coaches={coachList} />
       </section>
 
       <section className="rounded-xl border border-slate-200 bg-white p-6">
@@ -54,11 +83,16 @@ export default async function AdminAthletesPage({
           </p>
         </div>
 
+        <p className="mb-4 text-xs text-slate-500">
+          Pindahkan atlet ke cabang lain hanya saat pergantian semester agar rekap kehadiran tidak tercampur.
+        </p>
+
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead className="border-b border-slate-200 text-xs uppercase text-slate-600">
               <tr>
                 <th className="py-3 pr-4">Atlet</th>
+                <th className="py-3 pr-4">Cabang &amp; Pelatih</th>
                 <th className="py-3 pr-4">KU ({refYear})</th>
                 <th className="py-3 pr-4">Gaya Utama</th>
                 <th className="py-3 pr-4">Tgl Gabung</th>
@@ -78,6 +112,19 @@ export default async function AdminAthletesPage({
                       {a.gender === "male" ? "Putra" : "Putri"} • Lahir {a.birth_date}
                       {a.nisn_or_member_id ? ` • ${a.nisn_or_member_id}` : ""}
                     </p>
+                  </td>
+                  <td className="py-3 pr-4">
+                    <p className="mb-1 text-xs text-slate-600">{branchMap.get(a.branch_id) ?? "-"}</p>
+                    <AthleteAssignmentForm
+                      // React 19 mereset form setelah server action; remount agar pilihan sesuai data tersimpan
+                      key={`${a.branch_id}:${a.coach_id}`}
+                      athleteId={a.id}
+                      athleteName={a.full_name}
+                      initialBranchId={a.branch_id}
+                      initialCoachId={a.coach_id}
+                      branches={branchList}
+                      coaches={coachList}
+                    />
                   </td>
                   <td className="py-3 pr-4">
                     <span className="rounded-full bg-blue-50 px-2.5 py-1 text-xs font-semibold text-blue-800">

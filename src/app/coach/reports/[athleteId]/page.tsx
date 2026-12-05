@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { requireAuth } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { buildWhatsAppUrl, calculateKuGroup, getPortalUrl } from "@/lib/domain";
 import {
@@ -20,6 +21,7 @@ export default async function CoachAthleteReportPage({
 }: {
   params: Promise<{ athleteId: string }>;
 }) {
+  const { userId } = await requireAuth(["coach"]);
   const { athleteId } = await params;
   const supabase = await createClient();
 
@@ -29,6 +31,14 @@ export default async function CoachAthleteReportPage({
   ]);
 
   if (!athlete) notFound();
+  if (athlete.coach_id !== userId) {
+    return (
+      <div className="rounded-xl border border-amber-300 bg-amber-50 p-6 text-sm font-medium text-amber-900">
+        Atlet ini bukan binaan Anda. E-Rapor hanya dapat diisi oleh pelatih penanggung jawab.
+        Hubungi Admin bila penugasan pelatih perlu diubah.
+      </div>
+    );
+  }
   if (!activeSemester) {
     return (
       <div className="rounded-xl border border-amber-300 bg-amber-50 p-6 text-sm font-medium text-amber-900">
