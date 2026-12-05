@@ -1,14 +1,18 @@
+import { requireAuth } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { deleteTimeTrialAction } from "@/app/actions/coach";
 import { formatMsToSwimTime } from "@/lib/swim-time";
 import type { SplitItem } from "@/types/database";
 import { TimeTrialForm } from "./TimeTrialForm";
 
+const NO_MATCH_ID = "00000000-0000-0000-0000-000000000000";
+
 export default async function CoachTimeTrialsPage({
   searchParams,
 }: {
   searchParams: Promise<{ err?: string }>;
 }) {
+  const { userId } = await requireAuth(["coach"]);
   const { err } = await searchParams;
   const supabase = await createClient();
 
@@ -26,24 +30,29 @@ export default async function CoachTimeTrialsPage({
     );
   }
 
-  const [{ data: athletes }, { data: events }, { data: trials }] =
-    await Promise.all([
-      supabase
-        .from("athletes")
-        .select("id, full_name, is_active")
-        .order("full_name"),
-      supabase
-        .from("swim_events")
-        .select("id, display_name, distance_m")
-        .order("sort_order"),
-      supabase
-        .from("time_trials")
-        .select("*")
-        .eq("semester_id", activeSemester.id)
-        .order("recorded_date", { ascending: false })
-        .order("created_at", { ascending: false })
-        .limit(50),
-    ]);
+  // Hanya atlet binaan pelatih ini (termasuk yang nonaktif agar namanya tetap tampil)
+  const { data: athletes } = await supabase
+    .from("athletes")
+    .select("id, full_name, is_active")
+    .eq("coach_id", userId)
+    .order("full_name");
+
+  const myAthleteIds = (athletes ?? []).map((a) => a.id);
+
+  const [{ data: events }, { data: trials }] = await Promise.all([
+    supabase
+      .from("swim_events")
+      .select("id, display_name, distance_m")
+      .order("sort_order"),
+    supabase
+      .from("time_trials")
+      .select("*")
+      .eq("semester_id", activeSemester.id)
+      .in("athlete_id", myAthleteIds.length > 0 ? myAthleteIds : [NO_MATCH_ID])
+      .order("recorded_date", { ascending: false })
+      .order("created_at", { ascending: false })
+      .limit(50),
+  ]);
 
   const athleteMap = new Map(
     (athletes ?? []).map((a) => [
@@ -71,6 +80,11 @@ export default async function CoachTimeTrialsPage({
         <p className="mb-4 text-xs text-slate-500">
           Semester Aktif: {activeSemester.name} • Best Time pada Target Semester tersinkronisasi otomatis.
         </p>
+        {myAthleteIds.length === 0 && (
+          <p className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
+            Anda belum memiliki atlet binaan. Minta Admin menetapkan pelatih penanggung jawab atlet.
+          </p>
+        )}
         <TimeTrialForm
           semesterId={activeSemester.id}
           athletes={(athletes ?? []).filter((a) => a.is_active)}
@@ -80,7 +94,7 @@ export default async function CoachTimeTrialsPage({
 
       <section className="rounded-xl border border-slate-200 bg-white p-6">
         <h2 className="mb-4 text-lg font-bold text-slate-900">
-          Riwayat Time Trial Semester Ini ({trials?.length ?? 0})
+          Riwayat Time Trial Atlet Binaan Saya ({trials?.length ?? 0})
         </h2>
 
         {!trials?.length ? (

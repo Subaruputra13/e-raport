@@ -1,12 +1,19 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { createUserAction, type AdminActionState } from "@/app/actions/admin";
 
 const initialState: AdminActionState = {};
 
-export function CreateUserForm() {
+export function CreateUserForm({
+  branches,
+}: {
+  branches: { id: string; name: string }[];
+}) {
   const [state, formAction, pending] = useActionState(createUserAction, initialState);
+  const [role, setRole] = useState("parent");
+  // React 19 mereset DOM form setelah server action; samakan state-nya
+  useEffect(() => setRole("parent"), [state]);
 
   return (
     <form action={formAction} className="space-y-4">
@@ -54,7 +61,8 @@ export function CreateUserForm() {
             id="u_role"
             name="role"
             required
-            defaultValue="parent"
+            value={role}
+            onChange={(e) => setRole(e.target.value)}
             className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-base"
           >
             <option value="parent">Orang Tua</option>
@@ -63,6 +71,30 @@ export function CreateUserForm() {
             <option value="admin">Admin</option>
           </select>
         </div>
+
+        {role === "coach" && (
+          <div>
+            <label htmlFor="u_branch" className="mb-1 block text-sm font-semibold text-slate-800">
+              Cabang Pelatih
+            </label>
+            <select
+              id="u_branch"
+              name="branch_id"
+              required
+              defaultValue=""
+              className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-base"
+            >
+              <option value="" disabled>
+                Pilih cabang
+              </option>
+              {branches.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+            </select>
+          </div>
+        )}
 
         <div>
           <label htmlFor="u_email" className="mb-1 block text-sm font-semibold text-slate-800">

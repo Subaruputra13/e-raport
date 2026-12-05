@@ -5,7 +5,20 @@ import { createClient } from "@/lib/supabase/server";
 import { calculateKuGroup } from "@/lib/domain";
 import { formatDeltaMs, formatMsToSwimTime } from "@/lib/swim-time";
 
-export default async function OwnerHomePage() {
+function chipClass(active: boolean): string {
+  return `inline-flex min-h-12 items-center rounded-lg border px-4 text-sm font-semibold ${
+    active
+      ? "border-blue-700 bg-blue-700 text-white"
+      : "border-slate-300 bg-white text-slate-800 hover:bg-slate-100"
+  }`;
+}
+
+export default async function OwnerHomePage({
+  searchParams,
+}: {
+  searchParams: Promise<{ branch?: string }>;
+}) {
+  const { branch } = await searchParams;
   const { profile } = await requireAuth(["owner"]);
   const supabase = await createClient();
 
@@ -32,14 +45,15 @@ export default async function OwnerHomePage() {
     { data: events },
     { data: reports },
     { data: attendanceSummaries },
+    { data: branches },
   ] = await Promise.all([
     supabase
       .from("athletes")
-      .select("id, full_name, nickname, birth_date, join_date, is_active")
+      .select("id, full_name, nickname, birth_date, join_date, is_active, branch_id")
       .order("full_name"),
     supabase
       .from("training_sessions")
-      .select("id, session_date, category")
+      .select("id, session_date, category, branch_id")
       .eq("semester_id", activeSemester.id),
     supabase
       .from("semester_targets")
@@ -53,15 +67,24 @@ export default async function OwnerHomePage() {
     supabase.rpc("get_semester_attendance_summaries", {
       p_semester_id: activeSemester.id,
     }),
+    supabase.from("branches").select("id, name").order("name"),
   ]);
 
-  const allAthletes = athletes ?? [];
+  const branchList = branches ?? [];
+  const selectedBranchId =
+    branch && branchList.some((b) => b.id === branch) ? branch : null;
+
+  const allAthletes = (athletes ?? []).filter(
+    (a) => !selectedBranchId || a.branch_id === selectedBranchId
+  );
   const athleteMap = new Map(allAthletes.map((a) => [a.id, a]));
   const athleteList = allAthletes.filter((a) => a.is_active);
   const activeAthleteIds = new Set(athleteList.map((a) => a.id));
-  const sessionList = sessions ?? [];
-  const targetList = targets ?? [];
-  const reportList = reports ?? [];
+  const sessionList = (sessions ?? []).filter(
+    (s) => !selectedBranchId || s.branch_id === selectedBranchId
+  );
+  const targetList = (targets ?? []).filter((t) => athleteMap.has(t.athlete_id));
+  const reportList = (reports ?? []).filter((r) => athleteMap.has(r.athlete_id));
   const eventMap = new Map((events ?? []).map((e) => [e.id, e.display_name]));
 
   // 1. KPI Kehadiran Air, Darat & Watchlist (< 80%) dari RPC bebas batas 1.000 baris
@@ -173,6 +196,21 @@ export default async function OwnerHomePage() {
             Akses Read-Only
           </span>
         </div>
+
+        <nav aria-label="Filter cabang" className="flex flex-wrap gap-2">
+          <Link href="/owner" className={chipClass(!selectedBranchId)}>
+            Semua Cabang
+          </Link>
+          {branchList.map((b) => (
+            <Link
+              key={b.id}
+              href={`/owner?branch=${b.id}`}
+              className={chipClass(selectedBranchId === b.id)}
+            >
+              {b.name}
+            </Link>
+          ))}
+        </nav>
 
         {/* Kartu KPI Utama (FR-16.1) */}
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

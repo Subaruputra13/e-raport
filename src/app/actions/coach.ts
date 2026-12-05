@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { checkAthleteOwnership } from "@/lib/athlete-access";
 import { requireAuth } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { validateTrialSplitsAndFinalTime } from "@/lib/swim-time";
@@ -45,7 +46,11 @@ const VALID_TRIAL_STATUSES: TrialResultStatusType[] = ["valid", "dq", "dnf", "dn
 export async function saveAttendanceSessionAction(
   payload: SaveAttendancePayload
 ): Promise<SaveAttendanceResult> {
-  const { userId } = await requireAuth(["coach", "admin"]);
+  const { userId, profile } = await requireAuth(["coach", "admin"]);
+  const branchId = profile.branch_id;
+  if (!branchId) {
+    return { ok: false, error: "Akun Anda belum terhubung ke cabang. Hubungi Admin." };
+  }
 
   if (!payload.semesterId || !payload.sessionDate) {
     return { ok: false, error: "Semester aktif dan tanggal sesi wajib diisi." };
@@ -85,13 +90,14 @@ export async function saveAttendanceSessionAction(
     .upsert(
       {
         semester_id: payload.semesterId,
+        branch_id: branchId,
         coach_id: userId,
         session_date: payload.sessionDate,
         session_time: payload.sessionTime,
         category: payload.category,
         topic_notes: payload.topicNotes.trim() || null,
       },
-      { onConflict: "semester_id,session_date,session_time,category" }
+      { onConflict: "branch_id,semester_id,session_date,session_time,category" }
     )
     .select("id")
     .single();
@@ -193,7 +199,7 @@ export interface UpsertTargetPayload {
 export async function upsertSemesterTargetAction(
   payload: UpsertTargetPayload
 ): Promise<{ ok: boolean; error?: string }> {
-  const { userId } = await requireAuth(["coach", "admin"]);
+  const { userId, profile } = await requireAuth(["coach", "admin"]);
 
   if (!payload.semesterId || !payload.athleteId || !payload.swimEventId) {
     return { ok: false, error: "Atlet dan nomor lomba wajib dipilih." };
@@ -215,6 +221,13 @@ export async function upsertSemesterTargetAction(
   }
 
   const supabase = await createClient();
+  const ownershipError = await checkAthleteOwnership(
+    supabase,
+    profile.role,
+    userId,
+    payload.athleteId
+  );
+  if (ownershipError) return { ok: false, error: ownershipError };
   const { error } = await supabase.from("semester_targets").upsert(
     {
       semester_id: payload.semesterId,
@@ -274,7 +287,7 @@ export interface SaveTimeTrialPayload {
 export async function saveTimeTrialAction(
   payload: SaveTimeTrialPayload
 ): Promise<{ ok: boolean; error?: string }> {
-  const { userId } = await requireAuth(["coach", "admin"]);
+  const { userId, profile } = await requireAuth(["coach", "admin"]);
 
   if (
     !payload.semesterId ||
@@ -299,6 +312,13 @@ export async function saveTimeTrialAction(
   let dqReason: string | null = null;
 
   const supabase = await createClient();
+  const ownershipError = await checkAthleteOwnership(
+    supabase,
+    profile.role,
+    userId,
+    payload.athleteId
+  );
+  if (ownershipError) return { ok: false, error: ownershipError };
 
   if (payload.resultStatus === "valid") {
     if (!Number.isInteger(payload.resultTimeMs) || (payload.resultTimeMs ?? 0) <= 0) {

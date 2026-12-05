@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { requireAuth } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { getCommitmentStatus, getTodayJakarta } from "@/lib/domain";
 import type {
@@ -13,6 +14,7 @@ export default async function CoachAttendancePage({
 }: {
   searchParams: Promise<{ session?: string }>;
 }) {
+  const { profile } = await requireAuth(["coach"]);
   const { session: requestedSessionId } = await searchParams;
   const supabase = await createClient();
 
@@ -29,6 +31,20 @@ export default async function CoachAttendancePage({
       </div>
     );
   }
+
+  if (!profile.branch_id) {
+    return (
+      <div className="rounded-xl border border-amber-300 bg-amber-50 p-6 text-sm font-medium text-amber-900">
+        Akun Anda belum terhubung ke cabang. Hubungi Admin.
+      </div>
+    );
+  }
+
+  const { data: myBranch } = await supabase
+    .from("branches")
+    .select("name")
+    .eq("id", profile.branch_id)
+    .maybeSingle();
 
   const [{ data: athletes }, { data: sessions }] = await Promise.all([
     supabase
@@ -123,7 +139,9 @@ export default async function CoachAttendancePage({
             Absensi Cepat Tepi Kolam (FR-06 &amp; FR-07)
           </h2>
           <p className="text-sm text-slate-600">
-            Semester Aktif:{" "}
+            Cabang:{" "}
+            <span className="font-semibold text-slate-900">{myBranch?.name ?? "-"}</span>
+            {" • "}Semester Aktif:{" "}
             <span className="font-semibold text-slate-900">{activeSemester.name}</span>
           </p>
         </div>
@@ -155,7 +173,7 @@ export default async function CoachAttendancePage({
           Rekap Komitmen Semester ({activeSemester.name})
         </h3>
         <p className="mb-4 text-xs text-slate-500">
-          Dihitung hanya dari sesi latihan sejak tanggal bergabung (join_date) tiap atlet.
+          Dihitung hanya dari sesi latihan cabang Anda sejak tanggal bergabung (join_date) tiap atlet.
         </p>
 
         <div className="overflow-x-auto">

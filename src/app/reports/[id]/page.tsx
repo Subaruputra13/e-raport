@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAuth, ROLE_HOME } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { getCommitmentStatus } from "@/lib/domain";
+import { getCommitmentStatus, getEvaluatorSignatureName } from "@/lib/domain";
 import {
   evaluateTargetStatus,
   formatDeltaMs,
@@ -45,6 +45,7 @@ export default async function OfficialReportPdfPage({
     { data: targets },
     { data: events },
     { data: coachProfile },
+    { data: branch },
   ] = await Promise.all([
     supabase.from("athletes").select("*").eq("id", report.athlete_id).single(),
     supabase.from("semesters").select("*").eq("id", report.semester_id).single(),
@@ -59,6 +60,13 @@ export default async function OfficialReportPdfPage({
           .from("profiles")
           .select("full_name")
           .eq("id", report.coach_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
+    report.branch_id
+      ? supabase
+          .from("branches")
+          .select("name")
+          .eq("id", report.branch_id)
           .maybeSingle()
       : Promise.resolve({ data: null }),
   ]);
@@ -145,7 +153,9 @@ export default async function OfficialReportPdfPage({
                 RAPOR EVALUASI SEMESTER — KELOMPOK PRESTASI
               </h1>
               <p className="text-xs text-slate-600">
-                {semester.name} • Periode {semester.start_date} s/d {semester.end_date}
+                {semester.name}
+                {branch ? ` • ${branch.name}` : ""} • Periode {semester.start_date} s/d{" "}
+                {semester.end_date}
               </p>
             </div>
           </div>
@@ -350,10 +360,10 @@ export default async function OfficialReportPdfPage({
         {/* Blok Tanda Tangan Resmi */}
         <footer className="mt-6 grid grid-cols-2 gap-8 pt-4 text-center text-xs">
           <div>
-            <p className="text-slate-600">Kepala Pelatih / Pelatih Evaluasi</p>
+            <p className="text-slate-600">Pelatih Evaluasi</p>
             <div className="h-14" />
             <p className="font-bold text-slate-900 underline">
-              {semester.head_coach_name || coachProfile?.full_name || "Kepala Pelatih SF Winner"}
+              {getEvaluatorSignatureName(report.evaluator_name, coachProfile?.full_name)}
             </p>
           </div>
           <div>

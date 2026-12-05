@@ -1,20 +1,31 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import {
   createAthleteAction,
   type AdminActionState,
 } from "@/app/actions/admin";
-import { getTodayJakarta } from "@/lib/domain";
+import { filterCoachesByBranch, getTodayJakarta } from "@/lib/domain";
+import type { BranchOption, CoachOption } from "./AthleteAssignmentForm";
 
 const initialState: AdminActionState = {};
 
-export function CreateAthleteForm() {
+export function CreateAthleteForm({
+  branches,
+  coaches,
+}: {
+  branches: BranchOption[];
+  coaches: CoachOption[];
+}) {
   const [state, formAction, pending] = useActionState(
     createAthleteAction,
     initialState
   );
   const today = getTodayJakarta();
+  const [branchId, setBranchId] = useState("");
+  // React 19 mereset DOM form setelah server action; samakan state-nya
+  useEffect(() => setBranchId(""), [state]);
+  const branchCoaches = filterCoachesByBranch(coaches, branchId).filter((c) => c.is_active);
 
   return (
     <form action={formAction} className="space-y-4">
@@ -108,6 +119,52 @@ export function CreateAthleteForm() {
             placeholder="Gaya Bebas / Gaya Dada"
             className="min-h-12 w-full rounded-lg border border-slate-300 px-3.5 text-base"
           />
+        </div>
+
+        <div>
+          <label htmlFor="a_branch" className="mb-1 block text-sm font-semibold text-slate-800">
+            Cabang
+          </label>
+          <select
+            id="a_branch"
+            name="branch_id"
+            required
+            value={branchId}
+            onChange={(e) => setBranchId(e.target.value)}
+            className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-base"
+          >
+            <option value="" disabled>
+              Pilih cabang
+            </option>
+            {branches
+              .filter((b) => b.is_active)
+              .map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.name}
+                </option>
+              ))}
+          </select>
+        </div>
+
+        <div>
+          <label htmlFor="a_coach" className="mb-1 block text-sm font-semibold text-slate-800">
+            Pelatih Penanggung Jawab
+          </label>
+          <select
+            id="a_coach"
+            name="coach_id"
+            defaultValue=""
+            key={branchId}
+            disabled={!branchId}
+            className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3.5 text-base disabled:bg-slate-100"
+          >
+            <option value="">Tetapkan nanti</option>
+            {branchCoaches.map((c) => (
+              <option key={c.id} value={c.id}>
+                {c.full_name}
+              </option>
+            ))}
+          </select>
         </div>
 
         <div className="sm:col-span-2">

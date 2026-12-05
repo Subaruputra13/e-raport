@@ -3,7 +3,9 @@ import {
   buildCredentialWaMessage,
   buildWhatsAppUrl,
   calculateKuGroup,
+  filterCoachesByBranch,
   getCommitmentStatus,
+  getEvaluatorSignatureName,
   getTodayJakarta,
   normalizeWaPhone,
   parseAnthropometryInput,
@@ -126,5 +128,22 @@ assert.equal(
   }).ok,
   true
 );
+
+// Pelatih difilter per cabang (form penugasan atlet)
+const coaches = [
+  { id: "c1", branch_id: "b1" },
+  { id: "c2", branch_id: "b1" },
+  { id: "c3", branch_id: "b2" },
+];
+assert.deepEqual(
+  filterCoachesByBranch(coaches, "b1").map((c) => c.id),
+  ["c1", "c2"]
+);
+assert.deepEqual(filterCoachesByBranch(coaches, ""), []);
+
+// Nama tanda tangan Pelatih Evaluasi di PDF
+assert.equal(getEvaluatorSignatureName("Coach Budi", "Coach Lain"), "Coach Budi");
+assert.equal(getEvaluatorSignatureName("  ", "Coach Lain"), "Coach Lain");
+assert.equal(getEvaluatorSignatureName(null, null), "Pelatih Evaluasi SF Winner");
 
 console.log("domain & swim-time checks passed");

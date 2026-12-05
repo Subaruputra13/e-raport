@@ -54,6 +54,30 @@ export interface PhysicalMentalScores {
 export type Database = {
   public: {
     Tables: {
+      branches: {
+        Row: {
+          id: string;
+          name: string;
+          is_active: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          id?: string;
+          name: string;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          id?: string;
+          name?: string;
+          is_active?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           id: string;
@@ -63,6 +87,7 @@ export type Database = {
           avatar_url: string | null;
           must_change_password: boolean;
           is_active: boolean;
+          branch_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -74,6 +99,7 @@ export type Database = {
           avatar_url?: string | null;
           must_change_password?: boolean;
           is_active?: boolean;
+          branch_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -85,6 +111,7 @@ export type Database = {
           avatar_url?: string | null;
           must_change_password?: boolean;
           is_active?: boolean;
+          branch_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -145,6 +172,8 @@ export type Database = {
           join_date: string;
           avatar_url: string | null;
           is_active: boolean;
+          branch_id: string;
+          coach_id: string | null;
           created_at: string;
           updated_at: string;
         };
@@ -160,6 +189,8 @@ export type Database = {
           join_date?: string;
           avatar_url?: string | null;
           is_active?: boolean;
+          branch_id: string;
+          coach_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -175,6 +206,8 @@ export type Database = {
           join_date?: string;
           avatar_url?: string | null;
           is_active?: boolean;
+          branch_id?: string;
+          coach_id?: string | null;
           created_at?: string;
           updated_at?: string;
         };
@@ -232,6 +265,7 @@ export type Database = {
         Row: {
           id: string;
           semester_id: string;
+          branch_id: string;
           coach_id: string | null;
           session_date: string;
           session_time: SessionTimeType;
@@ -243,6 +277,7 @@ export type Database = {
         Insert: {
           id?: string;
           semester_id: string;
+          branch_id: string;
           coach_id?: string | null;
           session_date?: string;
           session_time: SessionTimeType;
@@ -254,6 +289,7 @@ export type Database = {
         Update: {
           id?: string;
           semester_id?: string;
+          branch_id?: string;
           coach_id?: string | null;
           session_date?: string;
           session_time?: SessionTimeType;
@@ -417,6 +453,8 @@ export type Database = {
           semester_id: string;
           athlete_id: string;
           coach_id: string | null;
+          branch_id: string | null;
+          evaluator_name: string | null;
           age_group_ku: string;
           height_cm: number | null;
           weight_kg: number | null;
@@ -447,6 +485,8 @@ export type Database = {
           semester_id: string;
           athlete_id: string;
           coach_id?: string | null;
+          branch_id?: string | null;
+          evaluator_name?: string | null;
           age_group_ku: string;
           height_cm?: number | null;
           weight_kg?: number | null;
@@ -477,6 +517,8 @@ export type Database = {
           semester_id?: string;
           athlete_id?: string;
           coach_id?: string | null;
+          branch_id?: string | null;
+          evaluator_name?: string | null;
           age_group_ku?: string;
           height_cm?: number | null;
           weight_kg?: number | null;
@@ -555,6 +597,18 @@ export type Database = {
       get_my_role: {
         Args: Record<string, never>;
         Returns: UserRole | null;
+      };
+      get_my_branch_id: {
+        Args: Record<string, never>;
+        Returns: string | null;
+      };
+      is_in_my_branch: {
+        Args: { p_athlete_id: string };
+        Returns: boolean;
+      };
+      is_coach_of: {
+        Args: { p_athlete_id: string };
+        Returns: boolean;
       };
       is_parent_of: {
         Args: { p_athlete_id: string };

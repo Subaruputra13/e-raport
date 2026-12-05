@@ -70,11 +70,8 @@ export default async function AdminSemestersPage({
                   <p className="mt-1 text-xs text-slate-600">
                     Tahun KU: {s.academic_year} • {s.start_date} s/d {s.end_date}
                   </p>
-                  {(s.head_coach_name || s.club_leader_name) && (
-                    <p className="mt-0.5 text-xs text-slate-500">
-                      Kepala Pelatih: {s.head_coach_name ?? "-"} • Ketua Klub:{" "}
-                      {s.club_leader_name ?? "-"}
-                    </p>
+                  {s.club_leader_name && (
+                    <p className="mt-0.5 text-xs text-slate-500">Ketua Klub: {s.club_leader_name}</p>
                   )}
                 </div>
 

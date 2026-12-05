@@ -38,6 +38,7 @@ export async function createUserAction(
   const role = String(formData.get("role") ?? "") as UserRole;
   const rawPhone = String(formData.get("phone") ?? "").trim();
   const phone = normalizeWaPhone(rawPhone);
+  const branchId = String(formData.get("branch_id") ?? "").trim();
 
   if (!fullName || !email || !password) {
     return { error: "Nama, email, dan password sementara wajib diisi." };
@@ -47,6 +48,9 @@ export async function createUserAction(
   }
   if (!VALID_ROLES.includes(role)) {
     return { error: "Role tidak valid." };
+  }
+  if (role === "coach" && !branchId) {
+    return { error: "Pilih cabang untuk akun Pelatih." };
   }
 
   const admin = createAdminClient();
@@ -67,6 +71,7 @@ export async function createUserAction(
     phone,
     must_change_password: true,
     is_active: true,
+    branch_id: role === "coach" ? branchId : null,
   });
 
   if (profileError) {
@@ -164,6 +169,28 @@ export async function resetUserPasswordAction(
   };
 }
 
+/** Admin memindahkan pelatih ke cabang lain. Atlet binaannya di cabang lama otomatis dilepas oleh trigger database. */
+export async function updateCoachBranchAction(formData: FormData) {
+  await requireAuth(["admin"]);
+  const coachId = String(formData.get("id") ?? "");
+  const branchId = String(formData.get("branch_id") ?? "").trim();
+  if (!coachId || !branchId) return;
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("profiles")
+    .update({ branch_id: branchId })
+    .eq("id", coachId)
+    .eq("role", "coach");
+
+  if (error) {
+    redirect(`/admin/users?err=${encodeURIComponent(error.message)}`);
+  }
+
+  revalidatePath("/admin/users");
+  revalidatePath("/admin/athletes");
+}
+
 // ============================================================================
 // FR-03: MANAJEMEN SEMESTER & KONTROL RAPOR
 // ============================================================================
@@ -178,7 +205,6 @@ export async function createSemesterAction(
   const academicYear = Number(formData.get("academic_year"));
   const startDate = String(formData.get("start_date") ?? "");
   const endDate = String(formData.get("end_date") ?? "");
-  const headCoachName = String(formData.get("head_coach_name") ?? "").trim() || null;
   const clubLeaderName = String(formData.get("club_leader_name") ?? "").trim() || null;
 
   if (!name || !academicYear || !startDate || !endDate) {
@@ -194,7 +220,6 @@ export async function createSemesterAction(
     academic_year: academicYear,
     start_date: startDate,
     end_date: endDate,
-    head_coach_name: headCoachName,
     club_leader_name: clubLeaderName,
   });
 
@@ -244,6 +269,74 @@ export async function toggleReportOpenAction(formData: FormData) {
 }
 
 // ============================================================================
+// FR-17: MANAJEMEN CABANG
+// ============================================================================
+
+export async function createBranchAction(
+  _prev: AdminActionState,
+  formData: FormData
+): Promise<AdminActionState> {
+  await requireAuth(["admin"]);
+  const name = String(formData.get("name") ?? "").trim();
+  if (!name) return { error: "Nama cabang wajib diisi." };
+
+  const supabase = await createClient();
+  const { error } = await supabase.from("branches").insert({ name });
+
+  if (error) {
+    if (error.code === "23505") return { error: "Nama cabang sudah dipakai." };
+    return { error: error.message };
+  }
+
+  revalidatePath("/admin/branches");
+  return { success: `Cabang "${name}" berhasil ditambahkan.` };
+}
+
+export async function renameBranchAction(formData: FormData) {
+  await requireAuth(["admin"]);
+  const branchId = String(formData.get("id") ?? "");
+  const name = String(formData.get("name") ?? "").trim();
+  if (!branchId) return;
+  if (!name) {
+    redirect(`/admin/branches?err=${encodeURIComponent("Nama cabang wajib diisi.")}`);
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("branches")
+    .update({ name })
+    .eq("id", branchId);
+
+  if (error) {
+    const message = error.code === "23505" ? "Nama cabang sudah dipakai." : error.message;
+    redirect(`/admin/branches?err=${encodeURIComponent(message)}`);
+  }
+
+  revalidatePath("/admin/branches");
+  revalidatePath("/admin/athletes");
+  revalidatePath("/admin/users");
+}
+
+export async function toggleBranchActiveAction(formData: FormData) {
+  await requireAuth(["admin"]);
+  const branchId = String(formData.get("id") ?? "");
+  const nextActive = formData.get("next_active") === "true";
+  if (!branchId) return;
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("branches")
+    .update({ is_active: nextActive })
+    .eq("id", branchId);
+
+  if (error) {
+    redirect(`/admin/branches?err=${encodeURIComponent(error.message)}`);
+  }
+
+  revalidatePath("/admin/branches");
+}
+
+// ============================================================================
 // FR-04: PROFIL ATLET
 // ============================================================================
 
@@ -260,9 +353,14 @@ export async function createAthleteAction(
   const memberId = String(formData.get("nisn_or_member_id") ?? "").trim() || null;
   const mainStroke = String(formData.get("main_stroke") ?? "").trim() || null;
   const joinDate = String(formData.get("join_date") ?? "");
+  const branchId = String(formData.get("branch_id") ?? "").trim();
+  const coachId = String(formData.get("coach_id") ?? "").trim() || null;
 
   if (!fullName || !birthDate || !joinDate || !VALID_GENDERS.includes(gender)) {
     return { error: "Nama lengkap, tanggal lahir, jenis kelamin, dan tanggal gabung wajib diisi." };
+  }
+  if (!branchId) {
+    return { error: "Pilih cabang atlet." };
   }
 
   const supabase = await createClient();
@@ -274,6 +372,8 @@ export async function createAthleteAction(
     nisn_or_member_id: memberId,
     main_stroke: mainStroke,
     join_date: joinDate,
+    branch_id: branchId,
+    coach_id: coachId,
   });
 
   if (error) return { error: error.message };
@@ -301,6 +401,29 @@ export async function toggleAthleteActiveAction(formData: FormData) {
 
   revalidatePath("/admin");
   revalidatePath("/admin/athletes");
+}
+
+/** Admin menetapkan cabang & pelatih penanggung jawab atlet. */
+export async function updateAthleteAssignmentAction(formData: FormData) {
+  await requireAuth(["admin"]);
+  const athleteId = String(formData.get("id") ?? "");
+  const branchId = String(formData.get("branch_id") ?? "").trim();
+  const coachId = String(formData.get("coach_id") ?? "").trim() || null;
+  if (!athleteId || !branchId) return;
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("athletes")
+    .update({ branch_id: branchId, coach_id: coachId })
+    .eq("id", athleteId);
+
+  if (error) {
+    redirect(`/admin/athletes?err=${encodeURIComponent(error.message)}`);
+  }
+
+  revalidatePath("/admin");
+  revalidatePath("/admin/athletes");
+  revalidatePath("/admin/reports");
 }
 
 // ============================================================================
