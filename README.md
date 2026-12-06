@@ -48,7 +48,7 @@ Ada empat peran. Setelah login, pengguna diarahkan ke halaman perannya.
 | Menu | Alamat | Yang bisa dilakukan |
 |---|---|---|
 | Ringkasan | `/coach` | Semester aktif, atlet di cabang, atlet binaan, jumlah sesi |
-| Absensi | `/coach/attendance` | Mencatat sesi pagi atau sore, latihan air atau darat, dengan status Hadir, Sakit, Izin, atau Alpa |
+| Absensi | `/coach/attendance` | Mencatat sesi pagi atau sore, latihan air atau darat, dengan status Hadir, Telat, Sakit, atau Izin |
 | Target | `/coach/targets` | Menetapkan waktu awal, target pelatih, dan limit kompetisi per nomor lomba dan ukuran kolam |
 | Time Trial | `/coach/time-trials` | Mencatat hasil time trial atau kejuaraan resmi, termasuk DQ, DNF, DNS, dan split 50m |
 | E-Rapor | `/coach/reports` | Mengisi antropometri, skor rubrik, catatan, lalu menyimpan draf atau menerbitkan rapor |
@@ -107,7 +107,7 @@ Dihitung dari selisih tahun kalender (tahun akademik semester dikurangi tahun la
 
 ### Kehadiran
 
-Persentase komitmen = jumlah hadir (air dan darat) dibagi jumlah sesi di cabang atlet sejak tanggal gabungnya. Sakit, Izin, dan Alpa tidak dihitung sebagai hadir.
+Persentase komitmen = jumlah hadir (air dan darat) dibagi jumlah sesi di cabang atlet sejak tanggal gabungnya. Telat dihitung sebagai hadir. Sakit dan Izin tidak dihitung sebagai hadir.
 
 | Persentase | Predikat |
 |---|---|

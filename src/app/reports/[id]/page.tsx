@@ -228,9 +228,9 @@ export default async function OfficialReportPdfPage({
               </p>
             </div>
             <div className="rounded-lg border border-slate-200 p-2.5">
-              <p className="text-slate-500">Sakit / Izin / Alpa</p>
+              <p className="text-slate-500">Telat / Sakit / Izin</p>
               <p className="mt-0.5 font-mono text-sm font-bold text-slate-900">
-                {report.sick_count} / {report.permit_count} / {report.absent_count}
+                {report.late_count} / {report.sick_count} / {report.permit_count}
               </p>
               {unrecordedSessions > 0 && (
                 <p className="mt-0.5 text-[10px] text-slate-500">
