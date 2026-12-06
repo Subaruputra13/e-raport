@@ -114,7 +114,7 @@ export default async function CoachAttendancePage({
     const drylandPresent = s?.dryland_present_count ?? 0;
     const sick = s?.sick_count ?? 0;
     const permit = s?.permit_count ?? 0;
-    const absent = s?.absent_count ?? 0;
+    const late = s?.late_count ?? 0;
     const percentage = Number(s?.commitment_percentage ?? 0);
 
     return {
@@ -125,7 +125,7 @@ export default async function CoachAttendancePage({
       drylandPresent,
       sick,
       permit,
-      absent,
+      late,
       percentage,
       badge: getCommitmentStatus(percentage),
     };
@@ -183,7 +183,7 @@ export default async function CoachAttendancePage({
                 <th className="py-3 pr-4">Atlet</th>
                 <th className="py-3 pr-4">Air</th>
                 <th className="py-3 pr-4">Darat</th>
-                <th className="py-3 pr-4">S / I / A</th>
+                <th className="py-3 pr-4">T / S / I</th>
                 <th className="py-3 pr-4">Komitmen</th>
                 <th className="py-3">Status</th>
               </tr>
@@ -201,8 +201,8 @@ export default async function CoachAttendancePage({
                   <td data-label="Darat" className="py-3 pr-4 font-mono text-slate-800">
                     {row.drylandPresent}/{row.drylandTotal}
                   </td>
-                  <td data-label="S / I / A" className="py-3 pr-4 font-mono text-slate-700">
-                    {row.sick} / {row.permit} / {row.absent}
+                  <td data-label="T / S / I" className="py-3 pr-4 font-mono text-slate-700">
+                    {row.late} / {row.sick} / {row.permit}
                   </td>
                   <td data-label="Komitmen" className="py-3 pr-4 font-mono font-bold text-slate-900">
                     {row.percentage.toFixed(1)}%

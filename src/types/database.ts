@@ -11,7 +11,7 @@ export type GenderType = "male" | "female";
 export type PoolCourseType = "lcm_50m" | "scm_25m";
 export type SessionTimeType = "pagi" | "sore";
 export type TrainingCategoryType = "pool" | "dryland";
-export type AttendanceStatusType = "present" | "sick" | "permit" | "absent";
+export type AttendanceStatusType = "present" | "late" | "sick" | "permit" | "absent";
 export type StrokeType =
   | "freestyle"
   | "breaststroke"
@@ -465,6 +465,7 @@ export type Database = {
           dryland_present_count: number;
           sick_count: number;
           permit_count: number;
+          late_count: number;
           absent_count: number;
           commitment_percentage: number;
           race_mechanics_scores: Json;
@@ -497,6 +498,7 @@ export type Database = {
           dryland_present_count?: number;
           sick_count?: number;
           permit_count?: number;
+          late_count?: number;
           absent_count?: number;
           commitment_percentage?: number;
           race_mechanics_scores?: Json;
@@ -529,6 +531,7 @@ export type Database = {
           dryland_present_count?: number;
           sick_count?: number;
           permit_count?: number;
+          late_count?: number;
           absent_count?: number;
           commitment_percentage?: number;
           race_mechanics_scores?: Json;
@@ -572,6 +575,7 @@ export type Database = {
           dryland_present_count: number;
           sick_count: number;
           permit_count: number;
+          late_count: number;
           absent_count: number;
           unrecorded_count: number;
           commitment_percentage: number;
@@ -590,6 +594,7 @@ export type Database = {
           dryland_present_count: number;
           sick_count: number;
           permit_count: number;
+          late_count: number;
           absent_count: number;
           commitment_percentage: number;
         }[];

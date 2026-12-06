@@ -39,7 +39,7 @@ export interface SaveAttendanceResult {
 
 const VALID_TIMES: SessionTimeType[] = ["pagi", "sore"];
 const VALID_CATEGORIES: TrainingCategoryType[] = ["pool", "dryland"];
-const VALID_STATUSES: AttendanceStatusType[] = ["present", "sick", "permit", "absent"];
+const VALID_STATUSES: AttendanceStatusType[] = ["present", "late", "sick", "permit"];
 const VALID_COURSES: PoolCourseType[] = ["lcm_50m", "scm_25m"];
 const VALID_SOURCES: RecordSourceType[] = ["time_trial", "official_meet"];
 const VALID_TRIAL_STATUSES: TrialResultStatusType[] = ["valid", "dq", "dnf", "dns"];

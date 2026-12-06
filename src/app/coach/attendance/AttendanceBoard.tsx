@@ -49,6 +49,11 @@ const STATUS_META: {
     activeClass: "border-emerald-700 bg-emerald-600 text-white",
   },
   {
+    value: "late",
+    label: "Telat",
+    activeClass: "border-orange-700 bg-orange-500 text-white",
+  },
+  {
     value: "sick",
     label: "Sakit",
     activeClass: "border-amber-700 bg-amber-500 text-white",
@@ -58,14 +63,9 @@ const STATUS_META: {
     label: "Izin",
     activeClass: "border-blue-700 bg-blue-600 text-white",
   },
-  {
-    value: "absent",
-    label: "Alpa",
-    activeClass: "border-red-700 bg-red-600 text-white",
-  },
 ];
 
-const STATUS_CYCLE: AttendanceStatusType[] = ["present", "sick", "permit", "absent"];
+const STATUS_CYCLE: AttendanceStatusType[] = ["present", "late", "sick", "permit"];
 
 function draftKey(
   semesterId: string,
@@ -263,7 +263,7 @@ export function AttendanceBoard({
   }
 
   const counts = useMemo(() => {
-    const c = { present: 0, sick: 0, permit: 0, absent: 0 };
+    const c = { present: 0, late: 0, sick: 0, permit: 0, absent: 0 };
     for (const a of eligibleAthletes) {
       const st = entries[a.id]?.status ?? "present";
       c[st] += 1;
@@ -412,15 +412,20 @@ export function AttendanceBoard({
           <span className="rounded-full bg-emerald-100 px-3 py-1 text-emerald-900">
             Hadir: {counts.present}
           </span>
+          <span className="rounded-full bg-orange-100 px-3 py-1 text-orange-900">
+            Telat: {counts.late}
+          </span>
           <span className="rounded-full bg-amber-100 px-3 py-1 text-amber-900">
             Sakit: {counts.sick}
           </span>
           <span className="rounded-full bg-blue-100 px-3 py-1 text-blue-900">
             Izin: {counts.permit}
           </span>
-          <span className="rounded-full bg-red-100 px-3 py-1 text-red-900">
-            Alpa: {counts.absent}
-          </span>
+          {counts.absent > 0 && (
+            <span className="rounded-full bg-red-100 px-3 py-1 text-red-900">
+              Alpa (data lama): {counts.absent}
+            </span>
+          )}
         </div>
 
         {hasLocalDraft && (
