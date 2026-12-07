@@ -257,10 +257,6 @@ export default async function OfficialReportPdfPage({
               <span className="font-semibold text-slate-600">Kelompok Umur (KU):</span>{" "}
               <span className="font-bold text-brand-900">{report.age_group_ku}</span>
             </p>
-            <p>
-              <span className="font-semibold text-slate-600">Tanggal Bergabung:</span>{" "}
-              {formatDateID(athlete.join_date)}
-            </p>
           </div>
           <div className="space-y-1">
             <p>

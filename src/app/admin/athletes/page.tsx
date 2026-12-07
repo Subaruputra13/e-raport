@@ -22,7 +22,7 @@ export default async function AdminAthletesPage({
       .order("full_name", { ascending: true }),
     supabase
       .from("semesters")
-      .select("academic_year, name")
+      .select("academic_year, name, start_date")
       .eq("is_active", true)
       .maybeSingle(),
     supabase.from("branches").select("id, name, is_active").order("name"),
@@ -68,7 +68,11 @@ export default async function AdminAthletesPage({
       )}
 
       <FormPanel title="Tambah Atlet Kelompok Prestasi">
-        <CreateAthleteForm branches={branchList} coaches={coachList} />
+        <CreateAthleteForm
+          branches={branchList}
+          coaches={coachList}
+          defaultJoinDate={activeSemester?.start_date}
+        />
       </FormPanel>
 
       <section className="card p-6">
@@ -94,7 +98,6 @@ export default async function AdminAthletesPage({
                 <th className="py-3 pr-4">Cabang &amp; Pelatih</th>
                 <th className="py-3 pr-4">KU ({refYear})</th>
                 <th className="py-3 pr-4">Gaya Utama</th>
-                <th className="py-3 pr-4">Tgl Gabung</th>
                 <th className="py-3 pr-4">Status</th>
                 <th className="py-3">Aksi</th>
               </tr>
@@ -131,7 +134,6 @@ export default async function AdminAthletesPage({
                     </span>
                   </td>
                   <td data-label="Gaya Utama" className="py-3 pr-4 text-slate-700">{a.main_stroke ?? "-"}</td>
-                  <td data-label="Tgl Gabung" className="py-3 pr-4 text-slate-700">{formatDateID(a.join_date)}</td>
                   <td data-label="Status" className="py-3 pr-4">
                     <span
                       className={`rounded-full px-2.5 py-1 text-xs font-semibold ${
