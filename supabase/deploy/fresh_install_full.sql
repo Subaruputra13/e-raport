@@ -1162,8 +1162,8 @@ CREATE TRIGGER trg_branches_updated_at
 BEFORE UPDATE ON public.branches
 FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
 
--- Cabang awal untuk menampung seluruh data lama (nama dapat diganti Admin)
-INSERT INTO public.branches (name) VALUES ('Cabang 1')
+-- Cabang awal klub: Depok dan Bekasi (nama dapat diganti Admin)
+INSERT INTO public.branches (name) VALUES ('Depok'), ('Bekasi')
 ON CONFLICT (name) DO NOTHING;
 
 -- ---------------------------------------------------------------------------
@@ -1184,18 +1184,18 @@ ALTER TABLE public.semester_reports
     ADD COLUMN evaluator_name TEXT;
 
 -- ---------------------------------------------------------------------------
--- 3. Isi data lama ke "Cabang 1"
+-- 3. Isi data lama ke cabang "Depok" (pada instalasi baru tabel masih kosong)
 -- ---------------------------------------------------------------------------
 UPDATE public.profiles
-SET branch_id = (SELECT id FROM public.branches WHERE name = 'Cabang 1')
+SET branch_id = (SELECT id FROM public.branches WHERE name = 'Depok')
 WHERE role = 'coach' AND branch_id IS NULL;
 
 UPDATE public.athletes
-SET branch_id = (SELECT id FROM public.branches WHERE name = 'Cabang 1')
+SET branch_id = (SELECT id FROM public.branches WHERE name = 'Depok')
 WHERE branch_id IS NULL;
 
 UPDATE public.training_sessions
-SET branch_id = (SELECT id FROM public.branches WHERE name = 'Cabang 1')
+SET branch_id = (SELECT id FROM public.branches WHERE name = 'Depok')
 WHERE branch_id IS NULL;
 
 -- Rapor lama: trigger dimatikan sementara agar isi rapor (kehadiran, status,
