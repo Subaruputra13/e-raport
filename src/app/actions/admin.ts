@@ -342,6 +342,27 @@ export async function toggleBranchActiveAction(formData: FormData) {
   revalidatePath("/admin/branches");
 }
 
+/** Cabang yang punya kolam 20m boleh mencatat time trial latihan nomor 20m. */
+export async function toggleBranchPool20mAction(formData: FormData) {
+  await requireAuth(["admin"]);
+  const branchId = String(formData.get("id") ?? "");
+  const nextValue = formData.get("next_value") === "true";
+  if (!branchId) return;
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("branches")
+    .update({ has_pool_20m: nextValue })
+    .eq("id", branchId);
+
+  if (error) {
+    redirect(`/admin/branches?err=${encodeURIComponent(toUserError(error, "Gagal mengubah pengaturan kolam 20m."))}`);
+  }
+
+  revalidatePath("/admin/branches");
+  revalidatePath("/coach/time-trials");
+}
+
 // ============================================================================
 // FR-04: PROFIL ATLET
 // ============================================================================

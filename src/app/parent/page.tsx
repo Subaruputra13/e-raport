@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireAuth } from "@/lib/auth";
 import { AppShell } from "@/components/AppShell";
 import { createClient } from "@/lib/supabase/server";
-import { calculateKuGroup, formatDateID, getCommitmentStatus } from "@/lib/domain";
+import { calculateKuGroup, formatDateID, getCommitmentStatus, POOL_COURSE_SHORT } from "@/lib/domain";
 import {
   evaluateTargetStatus,
   formatDeltaMs,
@@ -169,7 +169,7 @@ export default async function ParentHomePage() {
                                 {eventMap.get(t.swim_event_id)?.display_name ?? "-"}
                               </td>
                               <td data-label="Kolam" className="py-2 pr-3">
-                                {t.pool_course === "lcm_50m" ? "50m" : "25m"}
+                                {POOL_COURSE_SHORT[t.pool_course]}
                               </td>
                               <td data-label="Awal" className="py-2 pr-3 font-mono">
                                 {formatMsToSwimTime(t.initial_time_ms)}

@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { saveTimeTrialAction } from "@/app/actions/coach";
 import { SwimTimeInput } from "@/components/SwimTimeInput";
-import { getTodayJakarta } from "@/lib/domain";
+import { getTodayJakarta, TRAINING_POOL, TRAINING_POOL_DISTANCE_M } from "@/lib/domain";
 import {
   buildSplitsFromCumulative,
   formatMsToSwimTime,
@@ -45,23 +45,39 @@ const STATUS_OPTIONS: { value: TrialResultStatusType; label: string; active: str
   { value: "dns", label: "DNS", active: "border-slate-700 bg-slate-700 text-white" },
 ];
 
+const POOL_OPTIONS: { value: PoolCourseType; label: string }[] = [
+  { value: "lcm_50m", label: "50m (LCM)" },
+  { value: "scm_25m", label: "25m (SCM)" },
+  { value: TRAINING_POOL, label: "20m (Latihan)" },
+];
+
+/** Nomor 20m hanya di kolam 20m, dan kolam 20m hanya untuk nomor 20m. */
+function isEventForPool(event: EventOption, pool: PoolCourseType): boolean {
+  return (event.distance_m === TRAINING_POOL_DISTANCE_M) === (pool === TRAINING_POOL);
+}
+
 export function TimeTrialForm({
   semesterId,
   athletes,
   events,
+  hasPool20m,
   meetNameSuggestions,
 }: {
   semesterId: string;
   athletes: { id: string; full_name: string }[];
   events: EventOption[];
+  hasPool20m: boolean;
   meetNameSuggestions: string[];
 }) {
   const router = useRouter();
   const today = getTodayJakarta();
   const storageKey = `sf-winner:tt-draft:${semesterId}`;
+  const poolOptions = POOL_OPTIONS.filter((p) => hasPool20m || p.value !== TRAINING_POOL);
 
   const [athleteId, setAthleteId] = useState(athletes[0]?.id ?? "");
-  const [swimEventId, setSwimEventId] = useState(events[0]?.id ?? "");
+  const [swimEventId, setSwimEventId] = useState(
+    events.find((e) => isEventForPool(e, "lcm_50m"))?.id ?? ""
+  );
   const [poolCourse, setPoolCourse] = useState<PoolCourseType>("lcm_50m");
   const [recordedDate, setRecordedDate] = useState(today);
   const [source, setSource] = useState<RecordSourceType>("time_trial");
@@ -70,7 +86,14 @@ export function TimeTrialForm({
   const [resultTime, setResultTime] = useState("");
   const [dqReason, setDqReason] = useState("");
   const [cumulativeSplits, setCumulativeSplits] = useState<string[]>(() =>
-    Array.from({ length: getSplitCountForDistance(events[0]?.distance_m) }, () => "")
+    Array.from(
+      {
+        length: getSplitCountForDistance(
+          events.find((e) => isEventForPool(e, "lcm_50m"))?.distance_m
+        ),
+      },
+      () => ""
+    )
   );
   const [notes, setNotes] = useState("");
   const [hasDraft, setHasDraft] = useState(false);
@@ -82,6 +105,34 @@ export function TimeTrialForm({
     () => events.find((e) => e.id === swimEventId) ?? null,
     [events, swimEventId]
   );
+  const poolEvents = useMemo(
+    () => events.filter((e) => isEventForPool(e, poolCourse)),
+    [events, poolCourse]
+  );
+  const isTrainingPool = poolCourse === TRAINING_POOL;
+
+  function selectEvent(nextId: string) {
+    setSwimEventId(nextId);
+    const nextLen = getSplitCountForDistance(events.find((ev) => ev.id === nextId)?.distance_m);
+    setCumulativeSplits((prev) => Array.from({ length: nextLen }, (_, i) => prev[i] ?? ""));
+  }
+
+  // Jaga pasangan kolam & nomor tetap cocok, termasuk setelah draf lokal dipulihkan
+  useEffect(() => {
+    if (isTrainingPool && !hasPool20m) {
+      setPoolCourse("lcm_50m");
+      return;
+    }
+    if (selectedEvent && !isEventForPool(selectedEvent, poolCourse)) {
+      selectEvent(poolEvents[0]?.id ?? "");
+    }
+    // Kolam 20m hanya untuk time trial latihan, bukan kejuaraan resmi
+    if (isTrainingPool && source !== "time_trial") {
+      setSource("time_trial");
+      setEventName("Time Trial Internal SF Winner");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [poolCourse, swimEventId, source, hasPool20m]);
 
   // Jumlah split 50m hanya untuk nomor >= 100m (maks 8 split = 400m untuk input tepi kolam; 800/1500 opsional)
   const splitCount = useMemo(
@@ -348,19 +399,11 @@ export function TimeTrialForm({
           <select
             id="tt_event"
             value={swimEventId}
-            onChange={(e) => {
-              const nextId = e.target.value;
-              setSwimEventId(nextId);
-              const nextEv = events.find((ev) => ev.id === nextId);
-              const nextLen = getSplitCountForDistance(nextEv?.distance_m);
-              setCumulativeSplits((prev) =>
-                Array.from({ length: nextLen }, (_, i) => prev[i] ?? "")
-              );
-            }}
+            onChange={(e) => selectEvent(e.target.value)}
             required
             className="min-h-12 w-full rounded-lg border border-slate-300 bg-white px-3 text-base"
           >
-            {events.map((ev) => (
+            {poolEvents.map((ev) => (
               <option key={ev.id} value={ev.id}>
                 {ev.display_name}
               </option>
@@ -370,30 +413,27 @@ export function TimeTrialForm({
 
         <div>
           <span className="mb-1 block text-sm font-semibold text-slate-800">Ukuran Kolam</span>
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={() => setPoolCourse("lcm_50m")}
-              className={`min-h-12 rounded-lg border text-sm font-bold ${
-                poolCourse === "lcm_50m"
-                  ? "border-brand-700 bg-brand-700 text-white"
-                  : "border-slate-300 bg-white text-slate-800"
-              }`}
-            >
-              50m (LCM)
-            </button>
-            <button
-              type="button"
-              onClick={() => setPoolCourse("scm_25m")}
-              className={`min-h-12 rounded-lg border text-sm font-bold ${
-                poolCourse === "scm_25m"
-                  ? "border-brand-700 bg-brand-700 text-white"
-                  : "border-slate-300 bg-white text-slate-800"
-              }`}
-            >
-              25m (SCM)
-            </button>
+          <div className={`grid gap-2 ${poolOptions.length > 2 ? "grid-cols-3" : "grid-cols-2"}`}>
+            {poolOptions.map((p) => (
+              <button
+                key={p.value}
+                type="button"
+                onClick={() => setPoolCourse(p.value)}
+                className={`min-h-12 rounded-lg border text-sm font-bold ${
+                  poolCourse === p.value
+                    ? "border-brand-700 bg-brand-700 text-white"
+                    : "border-slate-300 bg-white text-slate-800"
+                }`}
+              >
+                {p.label}
+              </button>
+            ))}
           </div>
+          {isTrainingPool && (
+            <p className="mt-1 text-xs text-slate-500">
+              Catatan latihan pelatih. Tidak masuk rapor dan tidak terlihat oleh orang tua.
+            </p>
+          )}
         </div>
 
         <div>
@@ -431,13 +471,15 @@ export function TimeTrialForm({
             </button>
             <button
               type="button"
+              disabled={isTrainingPool}
+              title={isTrainingPool ? "Kolam 20m hanya untuk time trial latihan" : undefined}
               onClick={() => {
                 setSource("official_meet");
                 if (eventName === "Time Trial Internal SF Winner") {
                   setEventName("");
                 }
               }}
-              className={`min-h-12 rounded-lg border text-xs font-bold ${
+              className={`min-h-12 rounded-lg border text-xs font-bold disabled:cursor-not-allowed disabled:opacity-50 ${
                 source === "official_meet"
                   ? "border-brand-700 bg-brand-700 text-white"
                   : "border-slate-300 bg-white text-slate-800"
