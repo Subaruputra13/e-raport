@@ -190,6 +190,22 @@ export function CreateAthleteForm({
             className="min-h-12 w-full rounded-lg border border-slate-300 px-3.5 text-base"
           />
         </div>
+
+        <div className="sm:col-span-2">
+          <label htmlFor="a_photo" className="mb-1 block text-sm font-semibold text-slate-800">
+            Foto Atlet (Opsional)
+          </label>
+          <input
+            id="a_photo"
+            name="photo"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            className="block w-full text-sm text-slate-700 file:mr-3 file:min-h-12 file:rounded-lg file:border-0 file:bg-brand-50 file:px-4 file:font-semibold file:text-brand-800"
+          />
+          <p className="mt-1 text-xs text-slate-500">
+            JPG, PNG, atau WebP, maksimal 2 MB. Sebaiknya foto tegak (3x4). Foto bisa juga diunggah nanti lewat Edit Biodata.
+          </p>
+        </div>
       </div>
 
       <button
