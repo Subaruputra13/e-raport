@@ -1,4 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
+import { formatDateID } from "@/lib/domain";
 import {
   setActiveSemesterAction,
   toggleReportOpenAction,
@@ -66,7 +67,7 @@ export default async function AdminSemestersPage({
                     </span>
                   </div>
                   <p className="mt-1 text-xs text-slate-600">
-                    Tahun KU: {s.academic_year} • {s.start_date} s/d {s.end_date}
+                    Tahun KU: {s.academic_year} • {formatDateID(s.start_date)} s/d {formatDateID(s.end_date)}
                   </p>
                   {s.club_leader_name && (
                     <p className="mt-0.5 text-xs text-slate-500">Ketua Klub: {s.club_leader_name}</p>

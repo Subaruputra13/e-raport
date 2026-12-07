@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAuth, ROLE_HOME } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { getCommitmentStatus, getEvaluatorSignatureName } from "@/lib/domain";
+import { formatDateID, getCommitmentStatus, getEvaluatorSignatureName } from "@/lib/domain";
 import {
   evaluateTargetStatus,
   formatDeltaMs,
@@ -43,6 +43,7 @@ export default async function OfficialReportPdfPage({
     { data: athlete },
     { data: semester },
     { data: targets },
+    { data: meetResults },
     { data: events },
     { data: coachProfile },
     { data: branch },
@@ -54,6 +55,13 @@ export default async function OfficialReportPdfPage({
       .select("*")
       .eq("semester_id", report.semester_id)
       .eq("athlete_id", report.athlete_id),
+    supabase
+      .from("time_trials")
+      .select("id, event_name, recorded_date, swim_event_id, pool_course, result_status, result_time_ms")
+      .eq("semester_id", report.semester_id)
+      .eq("athlete_id", report.athlete_id)
+      .eq("source", "official_meet")
+      .order("recorded_date", { ascending: true }),
     supabase.from("swim_events").select("id, display_name, sort_order"),
     report.coach_id
       ? supabase
@@ -83,6 +91,17 @@ export default async function OfficialReportPdfPage({
       (eventMap.get(b.swim_event_id)?.sort_order ?? 99)
     );
   });
+
+  // Hasil kejuaraan dikelompokkan per nama event; ejaan huruf besar/kecil dan spasi tepi disamakan.
+  const meetGroups = new Map<string, { name: string; date: string; results: NonNullable<typeof meetResults> }>();
+  for (const r of meetResults ?? []) {
+    const name = r.event_name.trim();
+    const key = name.toLowerCase();
+    const group = meetGroups.get(key);
+    if (group) group.results.push(r);
+    else meetGroups.set(key, { name, date: r.recorded_date, results: [r] });
+  }
+  const meets = [...meetGroups.values()];
 
   const raceScores = report.race_mechanics_scores as unknown as RaceMechanicsScores;
   const strokeScores = report.stroke_mastery_scores as unknown as StrokeMasteryScores;
@@ -154,8 +173,8 @@ export default async function OfficialReportPdfPage({
               </h1>
               <p className="text-xs text-slate-600">
                 {semester.name}
-                {branch ? ` • ${branch.name}` : ""} • Periode {semester.start_date} s/d{" "}
-                {semester.end_date}
+                {branch ? ` • ${branch.name}` : ""} • Periode {formatDateID(semester.start_date)} s/d{" "}
+                {formatDateID(semester.end_date)}
               </p>
             </div>
           </div>
@@ -164,7 +183,7 @@ export default async function OfficialReportPdfPage({
               Status: {report.status === "published" ? "RESMI" : "DRAF"}
             </p>
             {report.published_at && (
-              <p>Terbit: {report.published_at.slice(0, 10)}</p>
+              <p>Terbit: {formatDateID(report.published_at)}</p>
             )}
           </div>
         </header>
@@ -182,7 +201,7 @@ export default async function OfficialReportPdfPage({
             </p>
             <p>
               <span className="font-semibold text-slate-600">Tanggal Lahir / Gender:</span>{" "}
-              {athlete.birth_date} / {athlete.gender === "male" ? "Putra" : "Putri"}
+              {formatDateID(athlete.birth_date)} / {athlete.gender === "male" ? "Putra" : "Putri"}
             </p>
             <p>
               <span className="font-semibold text-slate-600">Gaya Utama:</span>{" "}
@@ -204,7 +223,7 @@ export default async function OfficialReportPdfPage({
             </p>
             <p>
               <span className="font-semibold text-slate-600">Tanggal Bergabung:</span>{" "}
-              {athlete.join_date}
+              {formatDateID(athlete.join_date)}
             </p>
           </div>
         </section>
@@ -318,10 +337,48 @@ export default async function OfficialReportPdfPage({
           )}
         </section>
 
+        {/* Riwayat Kejuaraan Resmi */}
+        <section className="mt-4">
+          <h2 className="mb-2 text-xs font-extrabold uppercase tracking-wider text-brand-900">
+            C. Riwayat Kejuaraan yang Diikuti
+          </h2>
+          {meets.length === 0 ? (
+            <p className="rounded border border-slate-200 p-3 text-xs text-slate-500">
+              Belum ada kejuaraan resmi yang diikuti pada semester ini.
+            </p>
+          ) : (
+            <div className="space-y-2">
+              {meets.map((meet) => (
+                <div key={meet.name.toLowerCase()} className="rounded-lg border border-slate-200 p-2.5 text-xs">
+                  <p className="font-bold text-slate-900">
+                    {meet.name}{" "}
+                    <span className="font-normal text-slate-500">• {formatDateID(meet.date)}</span>
+                  </p>
+                  <ul className="mt-1 divide-y divide-slate-100">
+                    {meet.results.map((r) => (
+                      <li key={r.id} className="flex items-center justify-between gap-3 py-1">
+                        <span className="text-slate-800">
+                          {eventMap.get(r.swim_event_id)?.display_name ?? "-"}{" "}
+                          <span className="text-slate-500">({r.pool_course === "lcm_50m" ? "50m" : "25m"})</span>
+                        </span>
+                        <span className="font-mono font-bold text-slate-900">
+                          {r.result_status === "valid"
+                            ? formatMsToSwimTime(r.result_time_ms)
+                            : r.result_status.toUpperCase()}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          )}
+        </section>
+
         {/* Radar Chart Evaluasi Teknik, Gaya & Fisik/Mental */}
         <section className="mt-5">
           <h2 className="mb-2 text-xs font-extrabold uppercase tracking-wider text-brand-900">
-            C. Profil Kompetensi Teknik, Gaya &amp; Fisik-Mental (Skala 1–5)
+            D. Profil Kompetensi Teknik, Gaya &amp; Fisik-Mental (Skala 1–5)
           </h2>
           <div className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-3 print:grid-cols-3">
             <RadarChart title="Teknik Balap" points={racePoints} color="#1d4ed8" size={185} />
@@ -333,7 +390,7 @@ export default async function OfficialReportPdfPage({
         {/* Evaluasi Naratif & Proyeksi */}
         <section className="mt-4 space-y-2 text-xs">
           <h2 className="text-xs font-extrabold uppercase tracking-wider text-brand-900">
-            D. Evaluasi Pelatih &amp; Proyeksi Semester Depan
+            E. Evaluasi Pelatih &amp; Proyeksi Semester Depan
           </h2>
           <div className="rounded-lg border border-slate-200 p-3">
             <p className="font-bold text-slate-800">Catatan Evaluasi:</p>

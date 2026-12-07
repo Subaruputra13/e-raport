@@ -4,6 +4,7 @@ import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { checkAthleteOwnership } from "@/lib/athlete-access";
 import { requireAuth } from "@/lib/auth";
+import { formatDateID } from "@/lib/domain";
 import { toUserError } from "@/lib/error-message";
 import { createClient } from "@/lib/supabase/server";
 import { validateTrialSplitsAndFinalTime } from "@/lib/swim-time";
@@ -82,7 +83,7 @@ export async function saveAttendanceSessionAction(
   if (payload.sessionDate < semester.start_date || payload.sessionDate > semester.end_date) {
     return {
       ok: false,
-      error: `Tanggal sesi harus berada dalam periode semester (${semester.start_date} s/d ${semester.end_date}).`,
+      error: `Tanggal sesi harus berada dalam periode semester (${formatDateID(semester.start_date)} s/d ${formatDateID(semester.end_date)}).`,
     };
   }
 

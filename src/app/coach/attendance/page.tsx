@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { requireAuth } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { getCommitmentStatus, getTodayJakarta } from "@/lib/domain";
+import { formatDateID, getCommitmentStatus, getTodayJakarta } from "@/lib/domain";
 import type {
   AttendanceStatusType,
   SessionTimeType,
@@ -193,7 +193,7 @@ export default async function CoachAttendancePage({
                 <tr key={row.athlete.id}>
                   <td data-label="Atlet" className="py-3 pr-4">
                     <p className="font-semibold text-slate-900">{row.athlete.full_name}</p>
-                    <p className="text-xs text-slate-500">Gabung {row.athlete.join_date}</p>
+                    <p className="text-xs text-slate-500">Gabung {formatDateID(row.athlete.join_date)}</p>
                   </td>
                   <td data-label="Air" className="py-3 pr-4 font-mono text-slate-800">
                     {row.poolPresent}/{row.poolTotal}
@@ -243,7 +243,7 @@ export default async function CoachAttendancePage({
               >
                 <div>
                   <p className="font-semibold text-slate-900">
-                    {s.session_date} •{" "}
+                    {formatDateID(s.session_date)} •{" "}
                     <span className="capitalize">{s.session_time}</span> •{" "}
                     {s.category === "pool" ? "Latihan Air" : "Latihan Darat"}
                   </p>

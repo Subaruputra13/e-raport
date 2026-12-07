@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireAuth } from "@/lib/auth";
 import { AppShell } from "@/components/AppShell";
 import { createClient } from "@/lib/supabase/server";
-import { calculateKuGroup, getCommitmentStatus } from "@/lib/domain";
+import { calculateKuGroup, formatDateID, getCommitmentStatus } from "@/lib/domain";
 import {
   evaluateTargetStatus,
   formatDeltaMs,
@@ -109,7 +109,7 @@ export default async function ParentHomePage() {
                   </h2>
                   <p className="text-xs text-slate-600">
                     {calculateKuGroup(athlete.birth_date, refYear)} • Gaya Utama:{" "}
-                    {athlete.main_stroke ?? "-"} • Gabung: {athlete.join_date}
+                    {athlete.main_stroke ?? "-"} • Gabung: {formatDateID(athlete.join_date)}
                   </p>
                 </div>
                 {activeSemester && (
@@ -222,7 +222,7 @@ export default async function ParentHomePage() {
                           <p className="text-xs text-slate-600">
                             {rep.age_group_ku} • Komitmen{" "}
                             {Number(rep.commitment_percentage).toFixed(1)}% • Terbit{" "}
-                            {rep.published_at?.slice(0, 10) ?? "-"}
+                            {formatDateID(rep.published_at)}
                           </p>
                         </div>
                         <Link

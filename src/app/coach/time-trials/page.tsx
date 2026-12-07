@@ -1,6 +1,7 @@
 import { requireAuth } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { deleteTimeTrialAction } from "@/app/actions/coach";
+import { formatDateID } from "@/lib/domain";
 import { formatMsToSwimTime } from "@/lib/swim-time";
 import type { SplitItem } from "@/types/database";
 import { TimeTrialForm } from "./TimeTrialForm";
@@ -43,7 +44,7 @@ export default async function CoachTimeTrialsPage({
   // Abaikan id dari alamat halaman yang bukan atlet binaan pelatih ini
   const selectedAthleteId = athlete && myAthleteIds.includes(athlete) ? athlete : "";
 
-  const [{ data: events }, { data: trials }] = await Promise.all([
+  const [{ data: events }, { data: trials }, { data: pastMeets }] = await Promise.all([
     supabase
       .from("swim_events")
       .select("id, display_name, distance_m")
@@ -63,7 +64,25 @@ export default async function CoachTimeTrialsPage({
       .order("recorded_date", { ascending: false })
       .order("created_at", { ascending: false })
       .limit(50),
+    // Nama kejuaraan yang pernah diinput (semua semester), untuk saran di form
+    supabase
+      .from("time_trials")
+      .select("event_name")
+      .eq("source", "official_meet")
+      .order("created_at", { ascending: false })
+      .limit(200),
   ]);
+
+  // Satu nama per ejaan (huruf besar/kecil diabaikan); yang terbaru dipertahankan
+  const meetNameSuggestions = [
+    ...new Map(
+      (pastMeets ?? [])
+        .map((m) => m.event_name.trim())
+        .filter(Boolean)
+        .map((name) => [name.toLowerCase(), name] as const)
+        .reverse()
+    ).values(),
+  ].reverse();
 
   const athleteMap = new Map(
     (athletes ?? []).map((a) => [
@@ -97,6 +116,7 @@ export default async function CoachTimeTrialsPage({
           semesterId={activeSemester.id}
           athletes={(athletes ?? []).filter((a) => a.is_active)}
           events={events ?? []}
+          meetNameSuggestions={meetNameSuggestions}
         />
       </FormPanel>
 
@@ -134,7 +154,7 @@ export default async function CoachTimeTrialsPage({
                   return (
                     <tr key={tr.id} className="align-top">
                       <td data-label="Tanggal & Event" className="py-3 pr-4">
-                        <p className="font-semibold text-slate-900">{tr.recorded_date}</p>
+                        <p className="font-semibold text-slate-900">{formatDateID(tr.recorded_date)}</p>
                         <p className="text-xs text-slate-600">{tr.event_name}</p>
                         <span className="mt-0.5 inline-block rounded bg-slate-100 px-1.5 py-0.5 text-[11px] font-semibold text-slate-700">
                           {tr.source === "official_meet" ? "Kejuaraan Resmi" : "Time Trial"}

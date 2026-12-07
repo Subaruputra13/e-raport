@@ -49,10 +49,12 @@ export function TimeTrialForm({
   semesterId,
   athletes,
   events,
+  meetNameSuggestions,
 }: {
   semesterId: string;
   athletes: { id: string; full_name: string }[];
   events: EventOption[];
+  meetNameSuggestions: string[];
 }) {
   const router = useRouter();
   const today = getTodayJakarta();
@@ -456,9 +458,23 @@ export function TimeTrialForm({
             value={eventName}
             onChange={(e) => setEventName(e.target.value)}
             required
+            list={source === "official_meet" ? "tt_name_suggestions" : undefined}
+            autoComplete="off"
             placeholder="Kejurda / Time Trial Internal"
             className="min-h-12 w-full rounded-lg border border-slate-300 px-3 text-base"
           />
+          {source === "official_meet" && meetNameSuggestions.length > 0 && (
+            <>
+              <datalist id="tt_name_suggestions">
+                {meetNameSuggestions.map((name) => (
+                  <option key={name} value={name} />
+                ))}
+              </datalist>
+              <p className="mt-1 text-xs text-slate-500">
+                Pilih nama kejuaraan dari daftar agar semua nomor lomba tergabung dalam satu kejuaraan di rapor.
+              </p>
+            </>
+          )}
         </div>
       </div>
 

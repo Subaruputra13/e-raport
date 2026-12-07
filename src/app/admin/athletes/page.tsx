@@ -1,5 +1,5 @@
 import { createClient } from "@/lib/supabase/server";
-import { calculateKuGroup } from "@/lib/domain";
+import { calculateKuGroup, formatDateID } from "@/lib/domain";
 import { toggleAthleteActiveAction } from "@/app/actions/admin";
 import { AthleteAssignmentForm } from "./AthleteAssignmentForm";
 import { CreateAthleteForm } from "./CreateAthleteForm";
@@ -107,7 +107,7 @@ export default async function AdminAthletesPage({
                       {a.nickname ? ` (${a.nickname})` : ""}
                     </p>
                     <p className="text-xs text-slate-500">
-                      {a.gender === "male" ? "Putra" : "Putri"} • Lahir {a.birth_date}
+                      {a.gender === "male" ? "Putra" : "Putri"} • Lahir {formatDateID(a.birth_date)}
                       {a.nisn_or_member_id ? ` • ${a.nisn_or_member_id}` : ""}
                     </p>
                   </td>
@@ -130,7 +130,7 @@ export default async function AdminAthletesPage({
                     </span>
                   </td>
                   <td data-label="Gaya Utama" className="py-3 pr-4 text-slate-700">{a.main_stroke ?? "-"}</td>
-                  <td data-label="Tgl Gabung" className="py-3 pr-4 text-slate-700">{a.join_date}</td>
+                  <td data-label="Tgl Gabung" className="py-3 pr-4 text-slate-700">{formatDateID(a.join_date)}</td>
                   <td data-label="Status" className="py-3 pr-4">
                     <span
                       className={`rounded-full px-2.5 py-1 text-xs font-semibold ${

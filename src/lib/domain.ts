@@ -24,6 +24,24 @@ export function getTodayJakarta(now: Date = new Date()): string {
   }).format(now);
 }
 
+/**
+ * Format tampilan tanggal dd/mm/yyyy. Menerima "YYYY-MM-DD" (hanya diurutkan ulang, tanpa zona waktu)
+ * atau stempel waktu ISO (dikonversi ke WIB). Nilai kosong atau tak dikenal menghasilkan "-".
+ */
+export function formatDateID(value: string | null | undefined): string {
+  if (!value) return "-";
+  const dateOnly = /^(\d{4})-(\d{2})-(\d{2})$/.exec(value);
+  if (dateOnly) return `${dateOnly[3]}/${dateOnly[2]}/${dateOnly[1]}`;
+  const parsed = new Date(value);
+  if (Number.isNaN(parsed.getTime())) return "-";
+  return new Intl.DateTimeFormat("en-GB", {
+    timeZone: "Asia/Jakarta",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(parsed);
+}
+
 /** Ambil URL dasar portal dari env publik (tanpa garis miring penutup). */
 export function getPortalUrl(): string | undefined {
   const url = process.env.NEXT_PUBLIC_APP_URL?.trim();

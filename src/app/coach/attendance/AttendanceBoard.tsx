@@ -6,6 +6,7 @@ import {
   fetchAttendanceRecordsBySessionAction,
   saveAttendanceSessionAction,
 } from "@/app/actions/coach";
+import { formatDateID } from "@/lib/domain";
 import type {
   AttendanceStatusType,
   SessionTimeType,
@@ -475,7 +476,7 @@ export function AttendanceBoard({
                       {athlete.nickname ? ` (${athlete.nickname})` : ""}
                     </p>
                     <p className="text-xs text-slate-500">
-                      Gabung: {athlete.join_date} • Ketuk nama untuk ubah cepat
+                      Gabung: {formatDateID(athlete.join_date)} • Ketuk nama untuk ubah cepat
                     </p>
                   </button>
 

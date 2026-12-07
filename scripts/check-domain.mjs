@@ -4,6 +4,7 @@ import {
   buildWhatsAppUrl,
   calculateKuGroup,
   filterCoachesByBranch,
+  formatDateID,
   getCommitmentStatus,
   getEvaluatorSignatureName,
   getTodayJakarta,
@@ -92,6 +93,12 @@ assert.equal(
 
 // Tanggal WIB pada sesi latihan pagi (22:30 UTC = 05:30 WIB keesokan harinya)
 assert.equal(getTodayJakarta(new Date("2026-08-09T22:30:00Z")), "2026-08-10");
+
+// Format tanggal tampilan dd/mm/yyyy (tanggal murni tanpa geser zona; stempel waktu dalam WIB)
+assert.equal(formatDateID("2026-12-07"), "07/12/2026");
+assert.equal(formatDateID("2026-12-06T18:30:00Z"), "07/12/2026");
+assert.equal(formatDateID(null), "-");
+assert.equal(formatDateID("bukan-tanggal"), "-");
 
 // Pesan WA menyertakan portalUrl
 assert.ok(
