@@ -28,7 +28,6 @@ export interface SaveReportPayload {
   coachEvaluationNotes: string;
   nextSemesterFocus: string;
   focusEventsProjection: string;
-  competitionReadinessStatus: string;
   status: ReportStatusType;
 }
 
@@ -104,9 +103,6 @@ export async function saveSemesterReportAction(
         coach_evaluation_notes: payload.coachEvaluationNotes.trim() || null,
         next_semester_focus: payload.nextSemesterFocus.trim() || null,
         focus_events_projection: payload.focusEventsProjection.trim() || null,
-        competition_readiness_status:
-          payload.competitionReadinessStatus.trim() ||
-          "Siap Diturunkan pada Kejuaraan Antar Perkumpulan / Kejurda",
         status: payload.status,
       },
       { onConflict: "semester_id,athlete_id" }

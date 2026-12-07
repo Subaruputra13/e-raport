@@ -451,16 +451,10 @@ export default async function OfficialReportPdfPage({
             <p className="mt-0.5 whitespace-pre-line text-slate-700">
               {report.next_semester_focus || "-"}
             </p>
-            <div className="mt-2 grid gap-3 border-t border-slate-200 pt-2 sm:grid-cols-2 print:grid-cols-2">
-              <p>
-                <span className="font-bold text-slate-800">Proyeksi Nomor Lomba:</span>{" "}
-                {report.focus_events_projection || "-"}
-              </p>
-              <p>
-                <span className="font-bold text-slate-800">Kesiapan Kejuaraan:</span>{" "}
-                {report.competition_readiness_status || "-"}
-              </p>
-            </div>
+            <p className="mt-2 border-t border-slate-200 pt-2">
+              <span className="font-bold text-slate-800">Proyeksi Nomor Lomba:</span>{" "}
+              {report.focus_events_projection || "-"}
+            </p>
           </div>
         </section>
 

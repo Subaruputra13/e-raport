@@ -136,10 +136,6 @@ export default async function CoachAthleteReportPage({
         initialEvalNotes={report?.coach_evaluation_notes ?? ""}
         initialNextFocus={report?.next_semester_focus ?? ""}
         initialProjection={report?.focus_events_projection ?? ""}
-        initialReadiness={
-          report?.competition_readiness_status ??
-          "Siap Diturunkan pada Kejuaraan Antar Perkumpulan / Kejurda"
-        }
         parentWaLinks={parentWaLinks}
       />
     </div>
