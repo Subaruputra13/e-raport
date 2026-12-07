@@ -86,7 +86,6 @@ export function ReportEditor({
   initialEvalNotes,
   initialNextFocus,
   initialProjection,
-  initialReadiness,
   parentWaLinks,
 }: {
   semesterId: string;
@@ -104,7 +103,6 @@ export function ReportEditor({
   initialEvalNotes: string;
   initialNextFocus: string;
   initialProjection: string;
-  initialReadiness: string;
   parentWaLinks: { name: string; relationship: string; waUrl: string }[];
 }) {
   const router = useRouter();
@@ -117,7 +115,6 @@ export function ReportEditor({
   const [evalNotes, setEvalNotes] = useState(initialEvalNotes);
   const [nextFocus, setNextFocus] = useState(initialNextFocus);
   const [projection, setProjection] = useState(initialProjection);
-  const [readiness, setReadiness] = useState(initialReadiness);
   const [status, setStatus] = useState<ReportStatusType>(initialStatus);
   const [reportId, setReportId] = useState<string | null>(existingReportId);
   const [msg, setMsg] = useState<{ type: "ok" | "err"; text: string } | null>(null);
@@ -166,7 +163,6 @@ export function ReportEditor({
         coachEvaluationNotes: evalNotes,
         nextSemesterFocus: nextFocus,
         focusEventsProjection: projection,
-        competitionReadinessStatus: readiness,
         status: targetStatus,
       });
 
@@ -376,35 +372,19 @@ export function ReportEditor({
           />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="r_proj" className="mb-1 block text-sm font-semibold text-slate-800">
-              Proyeksi Nomor Lomba Utama
-            </label>
-            <input
-              id="r_proj"
-              type="text"
-              disabled={isLocked}
-              value={projection}
-              onChange={(e) => setProjection(e.target.value)}
-              placeholder="50m & 100m Gaya Bebas, 50m Kupu-kupu"
-              className="min-h-12 w-full rounded-lg border border-slate-300 px-3 text-sm disabled:bg-slate-100"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="r_ready" className="mb-1 block text-sm font-semibold text-slate-800">
-              Status Kesiapan Kejuaraan
-            </label>
-            <input
-              id="r_ready"
-              type="text"
-              disabled={isLocked}
-              value={readiness}
-              onChange={(e) => setReadiness(e.target.value)}
-              className="min-h-12 w-full rounded-lg border border-slate-300 px-3 text-sm disabled:bg-slate-100"
-            />
-          </div>
+        <div>
+          <label htmlFor="r_proj" className="mb-1 block text-sm font-semibold text-slate-800">
+            Proyeksi Nomor Lomba Utama
+          </label>
+          <input
+            id="r_proj"
+            type="text"
+            disabled={isLocked}
+            value={projection}
+            onChange={(e) => setProjection(e.target.value)}
+            placeholder="50m & 100m Gaya Bebas, 50m Kupu-kupu"
+            className="min-h-12 w-full rounded-lg border border-slate-300 px-3 text-sm disabled:bg-slate-100"
+          />
         </div>
       </section>
 
