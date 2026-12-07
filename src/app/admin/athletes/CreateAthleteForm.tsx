@@ -67,6 +67,18 @@ export function CreateAthleteForm({
         </div>
 
         <div>
+          <label htmlFor="a_pob" className="mb-1 block text-sm font-semibold text-slate-800">
+            Tempat Lahir
+          </label>
+          <input
+            id="a_pob"
+            name="birth_place"
+            placeholder="Surabaya"
+            className="min-h-12 w-full rounded-lg border border-slate-300 px-3.5 text-base"
+          />
+        </div>
+
+        <div>
           <label htmlFor="a_dob" className="mb-1 block text-sm font-semibold text-slate-800">
             Tanggal Lahir (Untuk KU Otomatis)
           </label>

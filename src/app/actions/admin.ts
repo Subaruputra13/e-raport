@@ -12,6 +12,11 @@ import {
   getPortalUrl,
   normalizeWaPhone,
 } from "@/lib/domain";
+import {
+  ATHLETE_PHOTO_BUCKET,
+  ATHLETE_PHOTO_MAX_BYTES,
+  ATHLETE_PHOTO_TYPES,
+} from "@/lib/athlete-photo";
 import type { GenderType, UserRole } from "@/types/database";
 
 export interface AdminActionState {
@@ -349,6 +354,7 @@ export async function createAthleteAction(
 
   const fullName = String(formData.get("full_name") ?? "").trim();
   const nickname = String(formData.get("nickname") ?? "").trim() || null;
+  const birthPlace = String(formData.get("birth_place") ?? "").trim() || null;
   const birthDate = String(formData.get("birth_date") ?? "");
   const gender = String(formData.get("gender") ?? "") as GenderType;
   const memberId = String(formData.get("nisn_or_member_id") ?? "").trim() || null;
@@ -368,6 +374,7 @@ export async function createAthleteAction(
   const { error } = await supabase.from("athletes").insert({
     full_name: fullName,
     nickname,
+    birth_place: birthPlace,
     birth_date: birthDate,
     gender,
     nisn_or_member_id: memberId,
@@ -425,6 +432,87 @@ export async function updateAthleteAssignmentAction(formData: FormData) {
   revalidatePath("/admin");
   revalidatePath("/admin/athletes");
   revalidatePath("/admin/reports");
+}
+
+/** Admin mengubah biodata dan foto atlet (halaman 1 rapor). */
+export async function updateAthleteAction(
+  _prev: AdminActionState,
+  formData: FormData
+): Promise<AdminActionState> {
+  await requireAuth(["admin"]);
+
+  const athleteId = String(formData.get("id") ?? "");
+  const fullName = String(formData.get("full_name") ?? "").trim();
+  const nickname = String(formData.get("nickname") ?? "").trim() || null;
+  const birthPlace = String(formData.get("birth_place") ?? "").trim() || null;
+  const birthDate = String(formData.get("birth_date") ?? "");
+  const gender = String(formData.get("gender") ?? "") as GenderType;
+  const memberId = String(formData.get("nisn_or_member_id") ?? "").trim() || null;
+  const mainStroke = String(formData.get("main_stroke") ?? "").trim() || null;
+  const joinDate = String(formData.get("join_date") ?? "");
+  const photo = formData.get("photo");
+
+  if (!athleteId) return { error: "Atlet tidak ditemukan." };
+  if (!fullName || !birthDate || !joinDate || !VALID_GENDERS.includes(gender)) {
+    return { error: "Nama lengkap, tanggal lahir, jenis kelamin, dan tanggal gabung wajib diisi." };
+  }
+
+  const supabase = await createClient();
+  let photoPath: string | undefined;
+
+  if (photo instanceof File && photo.size > 0) {
+    if (!ATHLETE_PHOTO_TYPES.includes(photo.type)) {
+      return { error: "Format foto harus JPG, PNG, atau WebP." };
+    }
+    if (photo.size > ATHLETE_PHOTO_MAX_BYTES) {
+      return { error: "Ukuran foto maksimal 2 MB." };
+    }
+
+    const ext = photo.type === "image/png" ? "png" : photo.type === "image/webp" ? "webp" : "jpg";
+    // Nama file berganti tiap upload supaya foto lama tidak tertahan di cache browser
+    photoPath = `${athleteId}/photo-${Date.now()}.${ext}`;
+
+    const { error: uploadError } = await supabase.storage
+      .from(ATHLETE_PHOTO_BUCKET)
+      .upload(photoPath, photo, { contentType: photo.type });
+    if (uploadError) {
+      return { error: toUserError(uploadError, "Gagal mengunggah foto atlet.") };
+    }
+  }
+
+  const { data: previous } = await supabase
+    .from("athletes")
+    .select("photo_path")
+    .eq("id", athleteId)
+    .maybeSingle();
+
+  const { error } = await supabase
+    .from("athletes")
+    .update({
+      full_name: fullName,
+      nickname,
+      birth_place: birthPlace,
+      birth_date: birthDate,
+      gender,
+      nisn_or_member_id: memberId,
+      main_stroke: mainStroke,
+      join_date: joinDate,
+      ...(photoPath ? { photo_path: photoPath } : {}),
+    })
+    .eq("id", athleteId);
+
+  if (error) {
+    if (photoPath) await supabase.storage.from(ATHLETE_PHOTO_BUCKET).remove([photoPath]);
+    return { error: toUserError(error, "Gagal menyimpan biodata atlet.") };
+  }
+
+  if (photoPath && previous?.photo_path) {
+    await supabase.storage.from(ATHLETE_PHOTO_BUCKET).remove([previous.photo_path]);
+  }
+
+  revalidatePath("/admin/athletes");
+  revalidatePath(`/admin/athletes/${athleteId}`);
+  return { success: `Biodata ${fullName} berhasil disimpan.` };
 }
 
 // ============================================================================

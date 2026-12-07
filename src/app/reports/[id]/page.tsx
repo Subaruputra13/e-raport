@@ -19,6 +19,7 @@ import type {
   RaceMechanicsScores,
   StrokeMasteryScores,
 } from "@/types/database";
+import { getAthletePhotoUrl } from "@/lib/athlete-photo";
 import { PrintButton } from "./PrintButton";
 
 export default async function OfficialReportPdfPage({
@@ -81,6 +82,21 @@ export default async function OfficialReportPdfPage({
 
   if (!athlete || !semester) notFound();
 
+  const photoUrl = await getAthletePhotoUrl(supabase, athlete.photo_path);
+  const coachName = getEvaluatorSignatureName(report.evaluator_name, coachProfile?.full_name);
+  const biodata: [string, string][] = [
+    ["Nama Lengkap", athlete.full_name],
+    [
+      "Tempat, Tanggal Lahir",
+      `${athlete.birth_place ? `${athlete.birth_place}, ` : ""}${formatDateID(athlete.birth_date)}`,
+    ],
+    ["Jenis Kelamin", athlete.gender === "male" ? "Putra" : "Putri"],
+    ["Kelompok Umur (KU)", report.age_group_ku],
+    ["Gaya Utama", athlete.main_stroke ?? "-"],
+    ["Cabang", branch?.name ?? "-"],
+    ["Pelatih", coachName],
+  ];
+
   const eventMap = new Map((events ?? []).map((e) => [e.id, e]));
   const sortedTargets = [...(targets ?? [])].sort((a, b) => {
     if (a.pool_course !== b.pool_course) {
@@ -131,6 +147,45 @@ export default async function OfficialReportPdfPage({
     report.absent_count;
   const unrecordedSessions = Math.max(0, totalScheduledSessions - totalAccountedSessions);
 
+  const header = (
+    <>
+      {/* Kop & Logo Klub */}
+      <header className="flex flex-col gap-3 border-b-2 border-brand-900 pb-4 sm:flex-row sm:items-center sm:justify-between print:flex-row print:items-center print:justify-between">
+        <div className="flex items-center gap-3">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src="/logo-swim.png"
+            alt="Logo SF Winner Swimming Club"
+            width={56}
+            height={56}
+            className="h-14 w-14 shrink-0 object-contain"
+          />
+          <div>
+            <p className="text-xs font-bold uppercase tracking-widest text-brand-800">
+              SF Winner Swimming Club
+            </p>
+            <h1 className="text-base font-extrabold leading-snug text-slate-900 sm:text-lg">
+              RAPOR EVALUASI SEMESTER — KELOMPOK PRESTASI
+            </h1>
+            <p className="text-xs text-slate-600">
+              {semester.name}
+              {branch ? ` • ${branch.name}` : ""} • Periode {formatDateID(semester.start_date)} s/d{" "}
+              {formatDateID(semester.end_date)}
+            </p>
+          </div>
+        </div>
+        <div className="flex justify-between gap-3 text-xs text-slate-600 sm:block sm:shrink-0 sm:text-right print:block print:text-right">
+          <p className="font-bold text-slate-900">
+            Status: {report.status === "published" ? "RESMI" : "DRAF"}
+          </p>
+          {report.published_at && (
+            <p>Terbit: {formatDateID(report.published_at)}</p>
+          )}
+        </div>
+      </header>
+    </>
+  );
+
   return (
     <div className="min-h-screen bg-slate-100 py-6 print:bg-white print:py-0">
       {/* Toolbar non-print */}
@@ -151,44 +206,44 @@ export default async function OfficialReportPdfPage({
         </div>
       </div>
 
-      {/* Dokumen A4 Portrait Resmi (FR-15) */}
-      <article className="mx-auto w-full max-w-[210mm] bg-white p-4 shadow-sm sm:p-6 ring-1 ring-slate-200 print:max-w-none print:p-0 print:shadow-none print:ring-0">
-        {/* Kop & Logo Klub */}
-        <header className="flex flex-col gap-3 border-b-2 border-brand-900 pb-4 sm:flex-row sm:items-center sm:justify-between print:flex-row print:items-center print:justify-between">
-          <div className="flex items-center gap-3">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src="/logo-swim.png"
-              alt="Logo SF Winner Swimming Club"
-              width={56}
-              height={56}
-              className="h-14 w-14 shrink-0 object-contain"
-            />
-            <div>
-              <p className="text-xs font-bold uppercase tracking-widest text-brand-800">
-                SF Winner Swimming Club
-              </p>
-              <h1 className="text-base font-extrabold leading-snug text-slate-900 sm:text-lg">
-                RAPOR EVALUASI SEMESTER — KELOMPOK PRESTASI
-              </h1>
-              <p className="text-xs text-slate-600">
-                {semester.name}
-                {branch ? ` • ${branch.name}` : ""} • Periode {formatDateID(semester.start_date)} s/d{" "}
-                {formatDateID(semester.end_date)}
-              </p>
-            </div>
-          </div>
-          <div className="flex justify-between gap-3 text-xs text-slate-600 sm:block sm:shrink-0 sm:text-right print:block print:text-right">
-            <p className="font-bold text-slate-900">
-              Status: {report.status === "published" ? "RESMI" : "DRAF"}
-            </p>
-            {report.published_at && (
-              <p>Terbit: {formatDateID(report.published_at)}</p>
-            )}
-          </div>
-        </header>
+      {/* Halaman 1: Biodata Atlet */}
+      <article className="mx-auto w-full max-w-[210mm] bg-white p-4 shadow-sm sm:p-6 ring-1 ring-slate-200 print:max-w-none print:break-after-page print:p-0 print:shadow-none print:ring-0">
+        {header}
 
-        {/* Profil & Antropometri */}
+        <section className="mt-8">
+          <h2 className="text-center text-sm font-extrabold uppercase tracking-widest text-brand-900">
+            Biodata Atlet
+          </h2>
+          <div className="mt-6 flex flex-col items-center gap-6 sm:flex-row sm:items-start print:flex-row print:items-start">
+            <div className="flex h-[40mm] w-[30mm] shrink-0 items-center justify-center overflow-hidden border border-slate-400 bg-slate-50 text-xs text-slate-500">
+              {photoUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={photoUrl} alt={`Foto ${athlete.full_name}`} className="h-full w-full object-cover" />
+              ) : (
+                "Foto 3x4"
+              )}
+            </div>
+            <table className="w-full text-sm">
+              <tbody>
+                {biodata.map(([label, value]) => (
+                  <tr key={label} className="border-b border-slate-200 align-top">
+                    <th scope="row" className="w-48 py-2 pr-3 text-left font-semibold text-slate-600">
+                      {label}
+                    </th>
+                    <td className="py-2 font-bold text-slate-900">{value}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      </article>
+
+      {/* Halaman 2: Evaluasi Semester (FR-15) */}
+      <article className="mx-auto mt-6 w-full max-w-[210mm] bg-white p-4 shadow-sm sm:p-6 ring-1 ring-slate-200 print:mt-0 print:max-w-none print:p-0 print:shadow-none print:ring-0">
+        {header}
+
+        {/* Identitas singkat & Antropometri */}
         <section className="mt-4 grid gap-1 sm:grid-cols-2 sm:gap-4 print:grid-cols-2 print:gap-4 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 text-xs">
           <div className="space-y-1">
             <p>
@@ -200,12 +255,8 @@ export default async function OfficialReportPdfPage({
               <span className="font-bold text-brand-900">{report.age_group_ku}</span>
             </p>
             <p>
-              <span className="font-semibold text-slate-600">Tanggal Lahir / Gender:</span>{" "}
-              {formatDateID(athlete.birth_date)} / {athlete.gender === "male" ? "Putra" : "Putri"}
-            </p>
-            <p>
-              <span className="font-semibold text-slate-600">Gaya Utama:</span>{" "}
-              {athlete.main_stroke ?? "-"}
+              <span className="font-semibold text-slate-600">Tanggal Bergabung:</span>{" "}
+              {formatDateID(athlete.join_date)}
             </p>
           </div>
           <div className="space-y-1">
@@ -220,10 +271,6 @@ export default async function OfficialReportPdfPage({
             <p>
               <span className="font-semibold text-slate-600">Rentang Lengan (Arm Span):</span>{" "}
               {report.arm_span_cm != null ? `${report.arm_span_cm} cm` : "-"}
-            </p>
-            <p>
-              <span className="font-semibold text-slate-600">Tanggal Bergabung:</span>{" "}
-              {formatDateID(athlete.join_date)}
             </p>
           </div>
         </section>
@@ -419,9 +466,7 @@ export default async function OfficialReportPdfPage({
           <div>
             <p className="text-slate-600">Pelatih Evaluasi</p>
             <div className="h-14" />
-            <p className="font-bold text-slate-900 underline">
-              {getEvaluatorSignatureName(report.evaluator_name, coachProfile?.full_name)}
-            </p>
+            <p className="font-bold text-slate-900 underline">{coachName}</p>
           </div>
           <div>
             <p className="text-slate-600">Mengetahui, Ketua Klub</p>

@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { calculateKuGroup, formatDateID } from "@/lib/domain";
 import { toggleAthleteActiveAction } from "@/app/actions/admin";
@@ -142,7 +143,13 @@ export default async function AdminAthletesPage({
                       {a.is_active ? "Aktif" : "Nonaktif"}
                     </span>
                   </td>
-                  <td data-label="Aksi" className="py-3">
+                  <td data-label="Aksi" className="flex flex-wrap gap-2 py-3">
+                    <Link
+                      href={`/admin/athletes/${a.id}`}
+                      className="inline-flex min-h-12 items-center rounded-lg border border-brand-200 bg-white px-3 text-xs font-semibold text-brand-800 hover:bg-brand-50"
+                    >
+                      Edit Biodata
+                    </Link>
                     <form action={toggleAthleteActiveAction}>
                       <input type="hidden" name="id" value={a.id} />
                       <input

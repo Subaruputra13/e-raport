@@ -171,6 +171,8 @@ export type Database = {
           squad_level: string;
           join_date: string;
           avatar_url: string | null;
+          birth_place: string | null;
+          photo_path: string | null;
           is_active: boolean;
           branch_id: string;
           coach_id: string | null;
@@ -188,6 +190,8 @@ export type Database = {
           squad_level?: string;
           join_date?: string;
           avatar_url?: string | null;
+          birth_place?: string | null;
+          photo_path?: string | null;
           is_active?: boolean;
           branch_id: string;
           coach_id?: string | null;
@@ -205,6 +209,8 @@ export type Database = {
           squad_level?: string;
           join_date?: string;
           avatar_url?: string | null;
+          birth_place?: string | null;
+          photo_path?: string | null;
           is_active?: boolean;
           branch_id?: string;
           coach_id?: string | null;
