@@ -8,6 +8,7 @@ import {
 } from "@/lib/swim-time";
 import { TargetForm } from "./TargetForm";
 import { FormPanel } from "@/components/FormPanel";
+import { POOL_COURSE_LABEL, TRAINING_POOL_DISTANCE_M } from "@/lib/domain";
 import { AthleteFilter } from "@/components/AthleteFilter";
 
 const TONE_CLASS = {
@@ -58,6 +59,8 @@ export default async function CoachTargetsPage({
     supabase
       .from("swim_events")
       .select("id, display_name, distance_m")
+      // Nomor 20m hanya untuk time trial kolam latihan, tidak bisa dijadikan target
+      .neq("distance_m", TRAINING_POOL_DISTANCE_M)
       .order("sort_order"),
     supabase
       .from("semester_targets")
@@ -155,7 +158,7 @@ export default async function CoachTargetsPage({
                       </td>
                       <td data-label="Kolam" className="py-3 pr-4">
                         <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-800">
-                          {t.pool_course === "lcm_50m" ? "50m LCM" : "25m SCM"}
+                          {POOL_COURSE_LABEL[t.pool_course]}
                         </span>
                       </td>
                       <td data-label="Awal" className="py-3 pr-4 font-mono text-slate-800">

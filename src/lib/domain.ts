@@ -1,4 +1,4 @@
-import type { UserRole } from "@/types/database";
+import type { PoolCourseType, UserRole } from "@/types/database";
 
 export const ROLE_HOME: Record<UserRole, string> = {
   owner: "/owner",
@@ -13,6 +13,22 @@ export const ROLE_LABEL: Record<UserRole, string> = {
   coach: "Pelatih",
   parent: "Orang Tua",
 };
+
+export const POOL_COURSE_LABEL: Record<PoolCourseType, string> = {
+  lcm_50m: "50m LCM",
+  scm_25m: "25m SCM",
+  pool_20m: "20m (Latihan)",
+};
+
+export const POOL_COURSE_SHORT: Record<PoolCourseType, string> = {
+  lcm_50m: "50m",
+  scm_25m: "25m",
+  pool_20m: "20m",
+};
+
+/** Kolam 20m hanya untuk time trial latihan nomor 20m; tidak pernah masuk target maupun rapor. */
+export const TRAINING_POOL: PoolCourseType = "pool_20m";
+export const TRAINING_POOL_DISTANCE_M = 20;
 
 /** Tanggal hari ini YYYY-MM-DD dalam zona waktu Asia/Jakarta (WIB) agar latihan pagi < 07:00 tidak mundur ke kemarin. */
 export function getTodayJakarta(now: Date = new Date()): string {

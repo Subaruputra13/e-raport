@@ -2,7 +2,7 @@ import Link from "next/link";
 import { requireAuth } from "@/lib/auth";
 import { AppShell } from "@/components/AppShell";
 import { createClient } from "@/lib/supabase/server";
-import { calculateKuGroup } from "@/lib/domain";
+import { calculateKuGroup, POOL_COURSE_LABEL } from "@/lib/domain";
 import { formatDeltaMs, formatMsToSwimTime } from "@/lib/swim-time";
 import { StatCard } from "@/components/StatCard";
 
@@ -164,7 +164,7 @@ export default async function OwnerHomePage({
         targetId: t.id,
         athleteName: athleteMap.get(t.athlete_id)?.full_name ?? t.athlete_id,
         eventName: eventMap.get(t.swim_event_id) ?? "-",
-        poolCourse: t.pool_course === "lcm_50m" ? "50m LCM" : "25m SCM",
+        poolCourse: POOL_COURSE_LABEL[t.pool_course],
         initialMs: t.initial_time_ms,
         bestMs: t.best_time_ms,
         deltaMs,
