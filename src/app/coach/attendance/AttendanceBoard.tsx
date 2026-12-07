@@ -452,7 +452,8 @@ export function AttendanceBoard({
       {/* Daftar Quick-Tap Atlet (FR-07) */}
       {eligibleAthletes.length === 0 ? (
         <div className="card p-6 text-sm text-slate-600">
-          Tidak ada atlet aktif dengan tanggal bergabung ≤ {sessionDate}.
+          Belum ada atlet aktif untuk tanggal {formatDateID(sessionDate)}. Jika atlet seharusnya
+          sudah berlatih pada tanggal ini, minta Admin memeriksa tanggal bergabungnya.
         </div>
       ) : (
         <div className="space-y-3">
@@ -476,7 +477,7 @@ export function AttendanceBoard({
                       {athlete.nickname ? ` (${athlete.nickname})` : ""}
                     </p>
                     <p className="text-xs text-slate-500">
-                      Gabung: {formatDateID(athlete.join_date)} • Ketuk nama untuk ubah cepat
+                      Ketuk nama untuk ubah cepat
                     </p>
                   </button>
 

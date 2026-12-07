@@ -13,9 +13,12 @@ const initialState: AdminActionState = {};
 export function CreateAthleteForm({
   branches,
   coaches,
+  defaultJoinDate,
 }: {
   branches: BranchOption[];
   coaches: CoachOption[];
+  /** Tanggal mulai semester aktif; dipakai sebagai bawaan agar absensi mundur bisa diisi. */
+  defaultJoinDate?: string;
 }) {
   const [state, formAction, pending] = useActionState(
     createAthleteAction,
@@ -116,9 +119,12 @@ export function CreateAthleteForm({
             name="join_date"
             type="date"
             required
-            defaultValue={today}
+            defaultValue={defaultJoinDate ?? today}
             className="min-h-12 w-full rounded-lg border border-slate-300 px-3.5 text-base"
           />
+          <p className="mt-1 text-xs text-slate-500">
+            Bawaan: tanggal mulai semester aktif, supaya absensi mundur bisa diisi. Ubah hanya untuk atlet yang baru masuk di tengah semester.
+          </p>
         </div>
 
         <div>

@@ -193,7 +193,6 @@ export default async function CoachAttendancePage({
                 <tr key={row.athlete.id}>
                   <td data-label="Atlet" className="py-3 pr-4">
                     <p className="font-semibold text-slate-900">{row.athlete.full_name}</p>
-                    <p className="text-xs text-slate-500">Gabung {formatDateID(row.athlete.join_date)}</p>
                   </td>
                   <td data-label="Air" className="py-3 pr-4 font-mono text-slate-800">
                     {row.poolPresent}/{row.poolTotal}
