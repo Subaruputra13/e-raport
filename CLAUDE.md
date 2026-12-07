@@ -47,6 +47,7 @@ Jalankan `npm run typecheck` dan `npm test` setelah mengubah kode.
 - **Bahasa**: teks antarmuka dan pesan error untuk pengguna dalam Bahasa Indonesia. Nama variabel dan fungsi dalam Bahasa Inggris.
 - **Data sensitif**: data atlet dan rapor bersifat privat. Jangan menampilkan data satu atlet ke akun lain tanpa pemeriksaan peran di middleware atau server action.
 - **Service worker**: jangan men-cache halaman yang berisi data privat, karena perangkat bisa dipakai bergantian oleh beberapa akun.
+- **Git & PR**: setiap perubahan dikerjakan di branch baru dari `main`, lalu dibuatkan pull request ke `main`. Jangan commit atau push langsung ke `main`. Jangan merge PR tanpa persetujuan pemilik repo.
 
 ## Yang perlu dihindari
 
