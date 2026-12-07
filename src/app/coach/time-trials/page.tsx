@@ -1,7 +1,7 @@
 import { requireAuth } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { deleteTimeTrialAction } from "@/app/actions/coach";
-import { formatDateID } from "@/lib/domain";
+import { formatDateID, POOL_COURSE_LABEL, TRAINING_POOL_DISTANCE_M } from "@/lib/domain";
 import { formatMsToSwimTime } from "@/lib/swim-time";
 import type { SplitItem } from "@/types/database";
 import { TimeTrialForm } from "./TimeTrialForm";
@@ -15,7 +15,7 @@ export default async function CoachTimeTrialsPage({
 }: {
   searchParams: Promise<{ err?: string; athlete?: string }>;
 }) {
-  const { userId } = await requireAuth(["coach"]);
+  const { userId, profile } = await requireAuth(["coach"]);
   const { err, athlete } = await searchParams;
   const supabase = await createClient();
 
@@ -44,7 +44,7 @@ export default async function CoachTimeTrialsPage({
   // Abaikan id dari alamat halaman yang bukan atlet binaan pelatih ini
   const selectedAthleteId = athlete && myAthleteIds.includes(athlete) ? athlete : "";
 
-  const [{ data: events }, { data: trials }, { data: pastMeets }] = await Promise.all([
+  const [{ data: events }, { data: trials }, { data: pastMeets }, { data: branch }] = await Promise.all([
     supabase
       .from("swim_events")
       .select("id, display_name, distance_m")
@@ -71,7 +71,19 @@ export default async function CoachTimeTrialsPage({
       .eq("source", "official_meet")
       .order("created_at", { ascending: false })
       .limit(200),
+    profile.branch_id
+      ? supabase
+          .from("branches")
+          .select("has_pool_20m")
+          .eq("id", profile.branch_id)
+          .maybeSingle()
+      : Promise.resolve({ data: null }),
   ]);
+  const hasPool20m = branch?.has_pool_20m ?? false;
+  // Nomor 20m hanya relevan untuk cabang yang punya kolam 20m
+  const availableEvents = (events ?? []).filter(
+    (e) => hasPool20m || e.distance_m !== TRAINING_POOL_DISTANCE_M
+  );
 
   // Satu nama per ejaan (huruf besar/kecil diabaikan); yang terbaru dipertahankan
   const meetNameSuggestions = [
@@ -106,6 +118,8 @@ export default async function CoachTimeTrialsPage({
       <FormPanel title="Input Time Trial & Kejuaraan Resmi" defaultOpen>
         <p className="mb-4 text-xs text-slate-500">
           Semester Aktif: {activeSemester.name} • Waktu terbaik pada Target Semester diperbarui otomatis.
+          {hasPool20m &&
+            " Catatan kolam 20m hanya untuk pelatih dan tidak tampil di rapor maupun halaman orang tua."}
         </p>
         {myAthleteIds.length === 0 && (
           <p className="mb-4 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium text-amber-900">
@@ -115,7 +129,8 @@ export default async function CoachTimeTrialsPage({
         <TimeTrialForm
           semesterId={activeSemester.id}
           athletes={(athletes ?? []).filter((a) => a.is_active)}
-          events={events ?? []}
+          events={availableEvents}
+          hasPool20m={hasPool20m}
           meetNameSuggestions={meetNameSuggestions}
         />
       </FormPanel>
@@ -170,7 +185,7 @@ export default async function CoachTimeTrialsPage({
                       </td>
                       <td data-label="Kolam" className="py-3 pr-4">
                         <span className="rounded bg-slate-100 px-2 py-0.5 text-xs font-bold text-slate-800">
-                          {tr.pool_course === "lcm_50m" ? "50m LCM" : "25m SCM"}
+                          {POOL_COURSE_LABEL[tr.pool_course]}
                         </span>
                       </td>
                       <td data-label="Hasil / Waktu Lap" className="py-3 pr-4">

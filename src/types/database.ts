@@ -8,7 +8,7 @@ export type Json =
 
 export type UserRole = "owner" | "admin" | "coach" | "parent";
 export type GenderType = "male" | "female";
-export type PoolCourseType = "lcm_50m" | "scm_25m";
+export type PoolCourseType = "lcm_50m" | "scm_25m" | "pool_20m";
 export type SessionTimeType = "pagi" | "sore";
 export type TrainingCategoryType = "pool" | "dryland";
 export type AttendanceStatusType = "present" | "late" | "sick" | "permit" | "absent";
@@ -59,6 +59,7 @@ export type Database = {
           id: string;
           name: string;
           is_active: boolean;
+          has_pool_20m: boolean;
           created_at: string;
           updated_at: string;
         };
@@ -66,6 +67,7 @@ export type Database = {
           id?: string;
           name: string;
           is_active?: boolean;
+          has_pool_20m?: boolean;
           created_at?: string;
           updated_at?: string;
         };
@@ -73,6 +75,7 @@ export type Database = {
           id?: string;
           name?: string;
           is_active?: boolean;
+          has_pool_20m?: boolean;
           created_at?: string;
           updated_at?: string;
         };

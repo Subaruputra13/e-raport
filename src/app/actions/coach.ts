@@ -41,7 +41,9 @@ export interface SaveAttendanceResult {
 const VALID_TIMES: SessionTimeType[] = ["pagi", "sore"];
 const VALID_CATEGORIES: TrainingCategoryType[] = ["pool", "dryland"];
 const VALID_STATUSES: AttendanceStatusType[] = ["present", "late", "sick", "permit"];
+// Target semester & PB rapor hanya kolam resmi; kolam 20m khusus time trial latihan
 const VALID_COURSES: PoolCourseType[] = ["lcm_50m", "scm_25m"];
+const VALID_TRIAL_COURSES: PoolCourseType[] = [...VALID_COURSES, "pool_20m"];
 const VALID_SOURCES: RecordSourceType[] = ["time_trial", "official_meet"];
 const VALID_TRIAL_STATUSES: TrialResultStatusType[] = ["valid", "dq", "dnf", "dns"];
 
@@ -299,7 +301,8 @@ export async function saveTimeTrialAction(
   ) {
     return { ok: false, error: "Atlet, nomor lomba, dan tanggal wajib diisi." };
   }
-  if (!VALID_COURSES.includes(payload.poolCourse)) {
+  // Aturan kolam 20m (cabang, nomor 20m, bukan kejuaraan) dijaga trigger database
+  if (!VALID_TRIAL_COURSES.includes(payload.poolCourse)) {
     return { ok: false, error: "Ukuran kolam tidak valid." };
   }
   if (!VALID_SOURCES.includes(payload.source)) {

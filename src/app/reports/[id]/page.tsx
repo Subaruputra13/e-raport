@@ -2,7 +2,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { requireAuth, ROLE_HOME } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { formatDateID, getCommitmentStatus, getEvaluatorSignatureName } from "@/lib/domain";
+import { formatDateID, getCommitmentStatus, getEvaluatorSignatureName, POOL_COURSE_SHORT, TRAINING_POOL } from "@/lib/domain";
 import {
   evaluateTargetStatus,
   formatDeltaMs,
@@ -55,13 +55,16 @@ export default async function OfficialReportPdfPage({
       .from("semester_targets")
       .select("*")
       .eq("semester_id", report.semester_id)
-      .eq("athlete_id", report.athlete_id),
+      .eq("athlete_id", report.athlete_id)
+      // Kolam 20m adalah catatan latihan pelatih, tidak pernah tampil di rapor
+      .neq("pool_course", TRAINING_POOL),
     supabase
       .from("time_trials")
       .select("id, event_name, recorded_date, swim_event_id, pool_course, result_status, result_time_ms")
       .eq("semester_id", report.semester_id)
       .eq("athlete_id", report.athlete_id)
       .eq("source", "official_meet")
+      .neq("pool_course", TRAINING_POOL)
       .order("recorded_date", { ascending: true }),
     supabase.from("swim_events").select("id, display_name, sort_order"),
     report.coach_id
@@ -351,7 +354,7 @@ export default async function OfficialReportPdfPage({
                         {eventMap.get(t.swim_event_id)?.display_name ?? "-"}
                       </td>
                       <td data-label="Kolam" className="p-2 font-semibold">
-                        {t.pool_course === "lcm_50m" ? "50m" : "25m"}
+                        {POOL_COURSE_SHORT[t.pool_course]}
                       </td>
                       <td data-label="Awal" className="p-2 font-mono">{formatMsToSwimTime(t.initial_time_ms)}</td>
                       <td data-label="Target" className="p-2 font-mono">{formatMsToSwimTime(t.target_time_ms)}</td>
@@ -406,7 +409,7 @@ export default async function OfficialReportPdfPage({
                       <li key={r.id} className="flex items-center justify-between gap-3 py-1">
                         <span className="text-slate-800">
                           {eventMap.get(r.swim_event_id)?.display_name ?? "-"}{" "}
-                          <span className="text-slate-500">({r.pool_course === "lcm_50m" ? "50m" : "25m"})</span>
+                          <span className="text-slate-500">({POOL_COURSE_SHORT[r.pool_course]})</span>
                         </span>
                         <span className="font-mono font-bold text-slate-900">
                           {r.result_status === "valid"

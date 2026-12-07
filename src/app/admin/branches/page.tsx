@@ -1,5 +1,9 @@
 import { createClient } from "@/lib/supabase/server";
-import { renameBranchAction, toggleBranchActiveAction } from "@/app/actions/admin";
+import {
+  renameBranchAction,
+  toggleBranchActiveAction,
+  toggleBranchPool20mAction,
+} from "@/app/actions/admin";
 import { CreateBranchForm } from "./CreateBranchForm";
 import { FormPanel } from "@/components/FormPanel";
 
@@ -54,6 +58,7 @@ export default async function AdminBranchesPage({
         </h2>
         <p className="mb-4 text-xs text-slate-500">
           Cabang nonaktif tidak bisa dipilih untuk atlet atau pelatih baru. Data lamanya tetap tersimpan.
+          {" "}Cabang dengan kolam 20m bisa mencatat time trial latihan nomor 20m; catatan ini tidak tampil di rapor.
         </p>
 
         <div className="space-y-3">
@@ -90,6 +95,20 @@ export default async function AdminBranchesPage({
                 >
                   {b.is_active ? "Aktif" : "Nonaktif"}
                 </span>
+                <form action={toggleBranchPool20mAction}>
+                  <input type="hidden" name="id" value={b.id} />
+                  <input type="hidden" name="next_value" value={String(!b.has_pool_20m)} />
+                  <button
+                    type="submit"
+                    className={`min-h-12 rounded-lg border px-3 text-xs font-semibold ${
+                      b.has_pool_20m
+                        ? "border-brand-200 bg-brand-50 text-brand-800 hover:bg-brand-100"
+                        : "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+                    }`}
+                  >
+                    {b.has_pool_20m ? "Kolam 20m: Ada" : "Kolam 20m: Tidak Ada"}
+                  </button>
+                </form>
                 <form action={toggleBranchActiveAction}>
                   <input type="hidden" name="id" value={b.id} />
                   <input type="hidden" name="next_active" value={String(!b.is_active)} />
