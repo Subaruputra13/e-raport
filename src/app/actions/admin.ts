@@ -346,6 +346,36 @@ export async function toggleBranchActiveAction(formData: FormData) {
 // FR-04: PROFIL ATLET
 // ============================================================================
 
+type ServerClient = Awaited<ReturnType<typeof createClient>>;
+
+/** Ambil file foto dari form. `file` kosong jika admin tidak memilih foto. */
+function readAthletePhoto(formData: FormData): { file?: File; error?: string } {
+  const photo = formData.get("photo");
+  if (!(photo instanceof File) || photo.size === 0) return {};
+  if (!ATHLETE_PHOTO_TYPES.includes(photo.type)) {
+    return { error: "Format foto harus JPG, PNG, atau WebP." };
+  }
+  if (photo.size > ATHLETE_PHOTO_MAX_BYTES) {
+    return { error: "Ukuran foto maksimal 2 MB." };
+  }
+  return { file: photo };
+}
+
+async function uploadAthletePhoto(
+  supabase: ServerClient,
+  athleteId: string,
+  file: File
+): Promise<{ path?: string; error?: string }> {
+  const ext = file.type === "image/png" ? "png" : file.type === "image/webp" ? "webp" : "jpg";
+  // Nama file berganti tiap upload supaya foto lama tidak tertahan di cache browser
+  const path = `${athleteId}/photo-${Date.now()}.${ext}`;
+  const { error } = await supabase.storage
+    .from(ATHLETE_PHOTO_BUCKET)
+    .upload(path, file, { contentType: file.type });
+  if (error) return { error: toUserError(error, "Gagal mengunggah foto atlet.") };
+  return { path };
+}
+
 export async function createAthleteAction(
   _prev: AdminActionState,
   formData: FormData
@@ -370,24 +400,48 @@ export async function createAthleteAction(
     return { error: "Pilih cabang atlet." };
   }
 
+  // Foto dicek sebelum atlet disimpan, supaya file yang salah tidak menghasilkan atlet tanpa foto
+  const photo = readAthletePhoto(formData);
+  if (photo.error) return { error: photo.error };
+
   const supabase = await createClient();
-  const { error } = await supabase.from("athletes").insert({
-    full_name: fullName,
-    nickname,
-    birth_place: birthPlace,
-    birth_date: birthDate,
-    gender,
-    nisn_or_member_id: memberId,
-    main_stroke: mainStroke,
-    join_date: joinDate,
-    branch_id: branchId,
-    coach_id: coachId,
-  });
+  const { data: athlete, error } = await supabase
+    .from("athletes")
+    .insert({
+      full_name: fullName,
+      nickname,
+      birth_place: birthPlace,
+      birth_date: birthDate,
+      gender,
+      nisn_or_member_id: memberId,
+      main_stroke: mainStroke,
+      join_date: joinDate,
+      branch_id: branchId,
+      coach_id: coachId,
+    })
+    .select("id")
+    .single();
 
   if (error) return { error: toUserError(error, "Gagal mendaftarkan atlet.") };
 
   revalidatePath("/admin");
   revalidatePath("/admin/athletes");
+
+  if (photo.file) {
+    const photoFailed = `Atlet ${fullName} berhasil didaftarkan, tetapi foto gagal disimpan. Unggah ulang foto lewat tombol Edit Biodata.`;
+    const upload = await uploadAthletePhoto(supabase, athlete.id, photo.file);
+    if (!upload.path) return { error: photoFailed };
+
+    const { error: photoError } = await supabase
+      .from("athletes")
+      .update({ photo_path: upload.path })
+      .eq("id", athlete.id);
+    if (photoError) {
+      await supabase.storage.from(ATHLETE_PHOTO_BUCKET).remove([upload.path]);
+      return { error: photoFailed };
+    }
+  }
+
   return { success: `Atlet ${fullName} berhasil didaftarkan.` };
 }
 
@@ -450,34 +504,22 @@ export async function updateAthleteAction(
   const memberId = String(formData.get("nisn_or_member_id") ?? "").trim() || null;
   const mainStroke = String(formData.get("main_stroke") ?? "").trim() || null;
   const joinDate = String(formData.get("join_date") ?? "");
-  const photo = formData.get("photo");
 
   if (!athleteId) return { error: "Atlet tidak ditemukan." };
   if (!fullName || !birthDate || !joinDate || !VALID_GENDERS.includes(gender)) {
     return { error: "Nama lengkap, tanggal lahir, jenis kelamin, dan tanggal gabung wajib diisi." };
   }
 
+  const photo = readAthletePhoto(formData);
+  if (photo.error) return { error: photo.error };
+
   const supabase = await createClient();
   let photoPath: string | undefined;
 
-  if (photo instanceof File && photo.size > 0) {
-    if (!ATHLETE_PHOTO_TYPES.includes(photo.type)) {
-      return { error: "Format foto harus JPG, PNG, atau WebP." };
-    }
-    if (photo.size > ATHLETE_PHOTO_MAX_BYTES) {
-      return { error: "Ukuran foto maksimal 2 MB." };
-    }
-
-    const ext = photo.type === "image/png" ? "png" : photo.type === "image/webp" ? "webp" : "jpg";
-    // Nama file berganti tiap upload supaya foto lama tidak tertahan di cache browser
-    photoPath = `${athleteId}/photo-${Date.now()}.${ext}`;
-
-    const { error: uploadError } = await supabase.storage
-      .from(ATHLETE_PHOTO_BUCKET)
-      .upload(photoPath, photo, { contentType: photo.type });
-    if (uploadError) {
-      return { error: toUserError(uploadError, "Gagal mengunggah foto atlet.") };
-    }
+  if (photo.file) {
+    const upload = await uploadAthletePhoto(supabase, athleteId, photo.file);
+    if (!upload.path) return { error: upload.error };
+    photoPath = upload.path;
   }
 
   const { data: previous } = await supabase
