@@ -274,6 +274,30 @@ export async function toggleReportOpenAction(formData: FormData) {
   revalidatePath("/admin/semesters");
 }
 
+/**
+ * Kotak identitas & antropometri di halaman 2 rapor (Nama, KU, Tinggi, Berat,
+ * Rentang Lengan) untuk semua cabang pada semester ini. Datanya tetap tersimpan.
+ */
+export async function toggleSemesterReportIdentityAction(formData: FormData) {
+  await requireAuth(["admin"]);
+  const semesterId = String(formData.get("id") ?? "");
+  const nextValue = formData.get("next_value") === "true";
+  if (!semesterId) return;
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("semesters")
+    .update({ show_report_identity: nextValue })
+    .eq("id", semesterId);
+
+  if (error) {
+    redirect(`/admin/semesters?err=${encodeURIComponent(toUserError(error, "Gagal mengubah tampilan identitas rapor."))}`);
+  }
+
+  revalidatePath("/admin/semesters");
+  revalidatePath("/reports/[id]", "page");
+}
+
 // ============================================================================
 // FR-17: MANAJEMEN CABANG
 // ============================================================================

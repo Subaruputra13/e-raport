@@ -1,10 +1,10 @@
 -- ============================================================================
--- FRESH INSTALL: SF Winner E-Rapor (GABUNGAN 0001 s/d 0011)
+-- FRESH INSTALL: SF Winner E-Rapor (GABUNGAN 0001 s/d 0012)
 --
 -- Pakai file ini HANYA untuk proyek Supabase yang masih KOSONG.
 -- Jika 0001 dan 0002 sudah pernah dijalankan, JANGAN jalankan file ini
 -- (akan gagal karena tipe/tabel sudah ada).
--- Cukup jalankan migrasi yang belum pernah dijalankan, berurutan (0003 s/d 0011).
+-- Cukup jalankan migrasi yang belum pernah dijalankan, berurutan (0003 s/d 0012).
 --
 -- Cara: Supabase Dashboard -> SQL Editor -> New query -> tempel seluruh isi -> Run.
 -- File ini dibungkus BEGIN/COMMIT: jika ada error, tidak ada yang tersimpan setengah.
@@ -2308,5 +2308,12 @@ CREATE POLICY "branch_semester_settings_admin_all"
 ON public.branch_semester_settings FOR ALL
 USING (public.get_my_role() = 'admin')
 WITH CHECK (public.get_my_role() = 'admin');
+
+-- ============================================================================
+-- 0012. KOTAK IDENTITAS & ANTROPOMETRI RAPOR BISA DISEMBUNYIKAN PER SEMESTER
+-- Bawaan true: semester baru menampilkan kotak ini.
+-- ============================================================================
+ALTER TABLE public.semesters
+    ADD COLUMN IF NOT EXISTS show_report_identity BOOLEAN NOT NULL DEFAULT true;
 
 COMMIT;
