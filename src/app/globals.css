@@ -1,4 +1,6 @@
 @import "tailwindcss";
+/* Folder skill Claude berisi contoh class Tailwind; jangan ikut dibuatkan CSS. */
+@source not "../../.claude";
 
 /* Tema "biru kolam". Ubah warna aplikasi cukup dari sini. */
 @theme {
