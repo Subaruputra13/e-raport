@@ -153,6 +153,7 @@ export type Database = {
           end_date: string;
           is_active: boolean;
           is_report_open: boolean;
+          show_report_identity: boolean;
           head_coach_name: string | null;
           club_leader_name: string | null;
           created_at: string;
@@ -166,6 +167,7 @@ export type Database = {
           end_date: string;
           is_active?: boolean;
           is_report_open?: boolean;
+          show_report_identity?: boolean;
           head_coach_name?: string | null;
           club_leader_name?: string | null;
           created_at?: string;
@@ -179,6 +181,7 @@ export type Database = {
           end_date?: string;
           is_active?: boolean;
           is_report_open?: boolean;
+          show_report_identity?: boolean;
           head_coach_name?: string | null;
           club_leader_name?: string | null;
           created_at?: string;
