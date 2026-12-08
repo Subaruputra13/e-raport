@@ -7,3 +7,6 @@ out/
 next-env.d.ts
 .DS_Store
 docs/
+
+# Cache Python dari script skill
+__pycache__/
