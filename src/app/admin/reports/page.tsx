@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { unpublishReportAction } from "@/app/actions/reports";
+import { getAttendanceOffSet, isAttendanceShown } from "@/lib/attendance-settings";
 
 function chipClass(active: boolean): string {
   return `inline-flex min-h-12 items-center rounded-lg border px-4 text-sm font-semibold ${
@@ -32,18 +33,19 @@ export default async function AdminReportsPage({
     );
   }
 
-  const [{ data: reports }, { data: athletes }, { data: branches }, { data: coaches }] =
+  const [{ data: reports }, { data: athletes }, { data: branches }, { data: coaches }, attendanceOff] =
     await Promise.all([
       supabase
         .from("semester_reports")
         .select(
-          "id, athlete_id, age_group_ku, commitment_percentage, status, published_at, evaluator_name"
+          "id, athlete_id, branch_id, age_group_ku, commitment_percentage, status, published_at, evaluator_name"
         )
         .eq("semester_id", activeSemester.id)
         .order("updated_at", { ascending: false }),
       supabase.from("athletes").select("id, full_name, branch_id, coach_id, is_active"),
       supabase.from("branches").select("id, name").order("name"),
       supabase.from("profiles").select("id, full_name, is_active").eq("role", "coach"),
+      getAttendanceOffSet(supabase),
     ]);
 
   const branchList = branches ?? [];
@@ -202,7 +204,9 @@ export default async function AdminReportsPage({
                       <td data-label="Pelatih Evaluasi" className="py-3 pr-4 text-slate-700">{r.evaluator_name ?? "-"}</td>
                       <td data-label="KU" className="py-3 pr-4 text-slate-700">{r.age_group_ku}</td>
                       <td data-label="Komitmen" className="py-3 pr-4 font-mono text-slate-800">
-                        {Number(r.commitment_percentage).toFixed(1)}%
+                        {isAttendanceShown(attendanceOff, r.branch_id, activeSemester.id)
+                          ? `${Number(r.commitment_percentage).toFixed(1)}%`
+                          : "–"}
                       </td>
                       <td data-label="Status" className="py-3 pr-4">
                         <span

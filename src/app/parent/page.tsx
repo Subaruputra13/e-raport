@@ -9,6 +9,7 @@ import {
   formatMsToSwimTime,
 } from "@/lib/swim-time";
 import { StatCard } from "@/components/StatCard";
+import { getAttendanceOffSet, isAttendanceShown } from "@/lib/attendance-settings";
 
 export default async function ParentHomePage() {
   const { profile, userId } = await requireAuth(["parent"]);
@@ -37,12 +38,17 @@ export default async function ParentHomePage() {
     );
   }
 
-  const [{ data: athletes }, { data: publishedReports }, { data: semesters }, { data: targets }] =
-    await Promise.all([
+  const [
+    { data: athletes },
+    { data: publishedReports },
+    { data: semesters },
+    { data: targets },
+    attendanceOff,
+  ] = await Promise.all([
       supabase.from("athletes").select("*").in("id", athleteIds).order("full_name"),
       supabase
         .from("semester_reports")
-        .select("id, semester_id, athlete_id, age_group_ku, commitment_percentage, published_at")
+        .select("id, semester_id, athlete_id, branch_id, age_group_ku, commitment_percentage, published_at")
         .in("athlete_id", athleteIds)
         .eq("status", "published")
         .order("published_at", { ascending: false }),
@@ -54,6 +60,7 @@ export default async function ParentHomePage() {
             .eq("semester_id", activeSemester.id)
             .in("athlete_id", athleteIds)
         : Promise.resolve({ data: [] }),
+      getAttendanceOffSet(supabase),
     ]);
 
   const semesterMap = new Map((semesters ?? []).map((s) => [s.id, s]));
@@ -71,8 +78,12 @@ export default async function ParentHomePage() {
   >();
 
   if (activeSemester) {
+    // Rekap kehadiran tidak diambil untuk anak di cabang yang absensinya nonaktif semester ini
+    const attendanceAthleteIds = (athletes ?? [])
+      .filter((a) => isAttendanceShown(attendanceOff, a.branch_id, activeSemester.id))
+      .map((a) => a.id);
     await Promise.all(
-      athleteIds.map(async (aid) => {
+      attendanceAthleteIds.map(async (aid) => {
         const { data } = await supabase.rpc("get_athlete_attendance_summary", {
           p_semester_id: activeSemester.id,
           p_athlete_id: aid,
@@ -220,8 +231,10 @@ export default async function ParentHomePage() {
                             {semesterMap.get(rep.semester_id)?.name ?? "Semester"}
                           </p>
                           <p className="text-xs text-slate-600">
-                            {rep.age_group_ku} • Komitmen{" "}
-                            {Number(rep.commitment_percentage).toFixed(1)}% • Terbit{" "}
+                            {rep.age_group_ku}
+                            {isAttendanceShown(attendanceOff, rep.branch_id, rep.semester_id) &&
+                              ` • Komitmen ${Number(rep.commitment_percentage).toFixed(1)}%`}
+                            {" "}• Terbit{" "}
                             {formatDateID(rep.published_at)}
                           </p>
                         </div>
