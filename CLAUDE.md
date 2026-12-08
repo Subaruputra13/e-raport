@@ -47,7 +47,8 @@ Jalankan `npm run typecheck` dan `npm test` setelah mengubah kode.
 - **Bahasa**: teks antarmuka dan pesan error untuk pengguna dalam Bahasa Indonesia. Nama variabel dan fungsi dalam Bahasa Inggris.
 - **Data sensitif**: data atlet dan rapor bersifat privat. Jangan menampilkan data satu atlet ke akun lain tanpa pemeriksaan peran di middleware atau server action.
 - **Service worker**: jangan men-cache halaman yang berisi data privat, karena perangkat bisa dipakai bergantian oleh beberapa akun.
-- **Git & PR**: `main` adalah production (di-deploy otomatis oleh Vercel), `development` adalah branch pengembangan. Setiap fitur atau perbaikan dikerjakan di branch baru dari `development`, lalu dibuatkan pull request ke `development`. Jika sudah siap rilis, buat pull request dari `development` ke `main`. Jangan commit atau push langsung ke `main` maupun `development`. Claude hanya membuat PR; merge dilakukan oleh pemilik repo.
+- **Git & PR**: `main` adalah production (di-deploy otomatis oleh Vercel), `development` adalah branch pengembangan. Setiap fitur atau perbaikan dikerjakan di branch baru dari `development`, lalu dibuatkan pull request ke `development`. Pull request dari `development` ke `main` baru dibuat setelah semua fitur di `development` selesai diuji dan pemilik repo menyatakan siap rilis. Jangan commit atau push langsung ke `main` maupun `development`. Claude hanya membuat PR; merge dilakukan oleh pemilik repo.
+- **Database**: ada dua project Supabase. `raport_test` (`adwmvzybrevqolkghwlc`) dipakai untuk development dan `.env.local`; `db_raport` (`wlmwcfzxazlzftjoegzw`) dipakai untuk production (`main`). Uji migrasi dan perubahan data di `raport_test` dulu. Jangan mengubah data atau menjalankan migrasi di `db_raport` tanpa persetujuan pemilik repo.
 
 ## Yang perlu dihindari
 
