@@ -255,7 +255,8 @@ export default async function OfficialReportPdfPage({
       <article className="mx-auto mt-6 w-full max-w-[210mm] bg-white p-4 shadow-sm sm:p-6 ring-1 ring-slate-200 print:mt-0 print:max-w-none print:p-0 print:shadow-none print:ring-0">
         {header}
 
-        {/* Identitas singkat & Antropometri */}
+        {/* Identitas singkat & Antropometri (bisa disembunyikan Admin per semester) */}
+        {semester.show_report_identity && (
         <section className="mt-4 grid gap-1 sm:grid-cols-2 sm:gap-4 print:grid-cols-2 print:gap-4 rounded-lg border border-slate-200 bg-slate-50/70 p-3.5 text-xs">
           <div className="space-y-1">
             <p>
@@ -282,6 +283,7 @@ export default async function OfficialReportPdfPage({
             </p>
           </div>
         </section>
+        )}
 
         {/* Rekap Komitmen Kehadiran */}
         {showAttendance && (

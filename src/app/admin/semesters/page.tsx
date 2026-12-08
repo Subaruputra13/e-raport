@@ -3,6 +3,7 @@ import { formatDateID } from "@/lib/domain";
 import {
   setActiveSemesterAction,
   toggleReportOpenAction,
+  toggleSemesterReportIdentityAction,
 } from "@/app/actions/admin";
 import { CreateSemesterForm } from "./CreateSemesterForm";
 import { FormPanel } from "@/components/FormPanel";
@@ -38,6 +39,10 @@ export default async function AdminSemestersPage({
         <h2 className="mb-4 text-lg font-bold text-slate-900">
           Daftar Semester ({semesters?.length ?? 0})
         </h2>
+        <p className="-mt-2 mb-4 text-xs text-slate-500">
+          Identitas &amp; antropometri adalah kotak Nama, KU, Tinggi, Berat, dan Rentang Lengan di halaman 2 rapor.
+          Jika disembunyikan, berlaku untuk semua cabang pada semester itu. Datanya tetap tersimpan dan tetap bisa diisi pelatih.
+        </p>
 
         {!semesters?.length ? (
           <p className="text-sm text-slate-500">Belum ada semester. Tambahkan satu lalu aktifkan.</p>
@@ -103,6 +108,28 @@ export default async function AdminSemestersPage({
                       }`}
                     >
                       {s.is_report_open ? "Tutup Periode Rapor" : "Buka Periode Rapor"}
+                    </button>
+                  </form>
+
+                  <form action={toggleSemesterReportIdentityAction}>
+                    <input type="hidden" name="id" value={s.id} />
+                    <input
+                      type="hidden"
+                      name="next_value"
+                      value={String(!s.show_report_identity)}
+                    />
+                    <button
+                      type="submit"
+                      title="Kotak Nama, KU, Tinggi, Berat, dan Rentang Lengan di halaman 2 rapor (semua cabang)"
+                      className={`min-h-12 rounded-lg border px-4 text-xs font-semibold ${
+                        s.show_report_identity
+                          ? "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+                          : "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
+                      }`}
+                    >
+                      {s.show_report_identity
+                        ? "Identitas & Antropometri di Rapor: Tampil"
+                        : "Identitas & Antropometri di Rapor: Disembunyikan"}
                     </button>
                   </form>
                 </div>
