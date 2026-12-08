@@ -109,7 +109,7 @@ export default async function ParentHomePage() {
                   </h2>
                   <p className="text-xs text-slate-600">
                     {calculateKuGroup(athlete.birth_date, refYear)} • Gaya Utama:{" "}
-                    {athlete.main_stroke ?? "-"} • Gabung: {formatDateID(athlete.join_date)}
+                    {athlete.main_stroke ?? "-"}
                   </p>
                 </div>
                 {activeSemester && (
