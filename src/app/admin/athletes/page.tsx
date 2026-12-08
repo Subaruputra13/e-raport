@@ -9,9 +9,9 @@ import { FormPanel } from "@/components/FormPanel";
 export default async function AdminAthletesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ err?: string }>;
+  searchParams: Promise<{ err?: string; branch?: string; coach?: string }>;
 }) {
-  const { err } = await searchParams;
+  const { err, branch: branchFilter = "", coach: coachFilter = "" } = await searchParams;
   const supabase = await createClient();
 
   const [{ data: athletes }, { data: activeSemester }, { data: branches }, { data: coaches }] =
@@ -41,6 +41,14 @@ export default async function AdminAthletesPage({
   const unassigned = (athletes ?? []).filter(
     (a) => a.is_active && (!a.coach_id || !activeCoachIds.has(a.coach_id))
   );
+
+  // coach=none: atlet tanpa pelatih
+  const filteredAthletes = (athletes ?? []).filter(
+    (a) =>
+      (!branchFilter || a.branch_id === branchFilter) &&
+      (!coachFilter || (coachFilter === "none" ? !a.coach_id : a.coach_id === coachFilter))
+  );
+  const isFiltered = Boolean(branchFilter || coachFilter);
 
   return (
     <div className="space-y-6">
@@ -78,7 +86,11 @@ export default async function AdminAthletesPage({
       <section className="card p-6">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-lg font-bold text-slate-900">
-            Daftar Atlet ({athletes?.length ?? 0})
+            Daftar Atlet (
+            {isFiltered
+              ? `${filteredAthletes.length} dari ${athletes?.length ?? 0}`
+              : athletes?.length ?? 0}
+            )
           </h2>
           <p className="text-xs text-slate-500">
             Acuan KU: Tahun {refYear}
@@ -89,6 +101,56 @@ export default async function AdminAthletesPage({
         <p className="mb-4 text-xs text-slate-500">
           Pindahkan atlet ke cabang lain hanya saat pergantian semester agar rekap kehadiran tidak tercampur.
         </p>
+
+        <form method="get" className="mb-4 flex flex-wrap items-end gap-3">
+          <label className="flex flex-col gap-1 text-xs font-semibold text-slate-600">
+            Cabang
+            <select
+              name="branch"
+              defaultValue={branchFilter}
+              className="min-h-12 rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal text-slate-900"
+            >
+              <option value="">Semua cabang</option>
+              {branchList.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.is_active ? b.name : `${b.name} (Nonaktif)`}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="flex flex-col gap-1 text-xs font-semibold text-slate-600">
+            Pelatih
+            <select
+              name="coach"
+              defaultValue={coachFilter}
+              className="min-h-12 rounded-lg border border-slate-300 bg-white px-3 text-sm font-normal text-slate-900"
+            >
+              <option value="">Semua pelatih</option>
+              <option value="none">Belum ada pelatih</option>
+              {coachList.map((c) => (
+                <option key={c.id} value={c.id}>
+                  {c.full_name}
+                  {c.branch_id ? ` – ${branchMap.get(c.branch_id) ?? "-"}` : ""}
+                  {c.is_active ? "" : " (Nonaktif)"}
+                </option>
+              ))}
+            </select>
+          </label>
+          <button
+            type="submit"
+            className="min-h-12 rounded-lg bg-brand-700 px-4 text-sm font-semibold text-white hover:bg-brand-800"
+          >
+            Terapkan
+          </button>
+          {isFiltered && (
+            <Link
+              href="/admin/athletes"
+              className="inline-flex min-h-12 items-center rounded-lg border border-slate-300 bg-white px-4 text-sm font-semibold text-slate-700 hover:bg-slate-100"
+            >
+              Reset
+            </Link>
+          )}
+        </form>
 
         <div className="overflow-x-auto">
           <table className="data-table w-full text-left text-sm">
@@ -103,7 +165,14 @@ export default async function AdminAthletesPage({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
-              {(athletes ?? []).map((a) => (
+              {filteredAthletes.length === 0 && (
+                <tr>
+                  <td colSpan={6} className="py-6 text-center text-sm text-slate-500">
+                    {isFiltered ? "Tidak ada atlet yang cocok dengan filter." : "Belum ada atlet."}
+                  </td>
+                </tr>
+              )}
+              {filteredAthletes.map((a) => (
                 <tr key={a.id}>
                   <td data-label="Atlet" className="py-3 pr-4">
                     <p className="font-semibold text-slate-900">
