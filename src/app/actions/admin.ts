@@ -363,6 +363,36 @@ export async function toggleBranchPool20mAction(formData: FormData) {
   revalidatePath("/coach/time-trials");
 }
 
+/**
+ * Absensi cabang untuk satu semester. Jika nonaktif, rapor atlet cabang itu pada
+ * semester itu tidak menampilkan rekap kehadiran. Semester lain tidak terpengaruh.
+ */
+export async function toggleBranchAttendanceAction(formData: FormData) {
+  await requireAuth(["admin"]);
+  const branchId = String(formData.get("id") ?? "");
+  const semesterId = String(formData.get("semester_id") ?? "");
+  const nextValue = formData.get("next_value") === "true";
+  if (!branchId || !semesterId) return;
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("branch_semester_settings")
+    .upsert(
+      { branch_id: branchId, semester_id: semesterId, attendance_enabled: nextValue },
+      { onConflict: "branch_id,semester_id" }
+    );
+
+  if (error) {
+    redirect(`/admin/branches?err=${encodeURIComponent(toUserError(error, "Gagal mengubah pengaturan absensi cabang."))}`);
+  }
+
+  revalidatePath("/admin/branches");
+  revalidatePath("/admin/reports");
+  revalidatePath("/owner");
+  revalidatePath("/parent");
+  revalidatePath("/reports/[id]", "page");
+}
+
 // ============================================================================
 // FR-04: PROFIL ATLET
 // ============================================================================

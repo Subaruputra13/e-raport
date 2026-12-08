@@ -20,6 +20,7 @@ import type {
   StrokeMasteryScores,
 } from "@/types/database";
 import { getAthletePhotoUrl } from "@/lib/athlete-photo";
+import { getAttendanceOffSet, isAttendanceShown } from "@/lib/attendance-settings";
 import { PrintButton } from "./PrintButton";
 
 export default async function OfficialReportPdfPage({
@@ -48,6 +49,7 @@ export default async function OfficialReportPdfPage({
     { data: events },
     { data: coachProfile },
     { data: branch },
+    attendanceOff,
   ] = await Promise.all([
     supabase.from("athletes").select("*").eq("id", report.athlete_id).single(),
     supabase.from("semesters").select("*").eq("id", report.semester_id).single(),
@@ -81,6 +83,7 @@ export default async function OfficialReportPdfPage({
           .eq("id", report.branch_id)
           .maybeSingle()
       : Promise.resolve({ data: null }),
+    getAttendanceOffSet(supabase),
   ]);
 
   if (!athlete || !semester) notFound();
@@ -149,6 +152,12 @@ export default async function OfficialReportPdfPage({
     report.permit_count +
     report.absent_count;
   const unrecordedSessions = Math.max(0, totalScheduledSessions - totalAccountedSessions);
+
+  // Cabang yang belum menerapkan absensi pada semester rapor ini: bagian kehadiran
+  // disembunyikan dan huruf bagian berikutnya bergeser maju.
+  const showAttendance = isAttendanceShown(attendanceOff, report.branch_id, report.semester_id);
+  const sectionLetter = (index: number) =>
+    String.fromCharCode(65 + index - (showAttendance ? 0 : 1));
 
   const header = (
     <>
@@ -275,6 +284,7 @@ export default async function OfficialReportPdfPage({
         </section>
 
         {/* Rekap Komitmen Kehadiran */}
+        {showAttendance && (
         <section className="mt-4">
           <h2 className="mb-2 text-xs font-extrabold uppercase tracking-wider text-brand-900">
             A. Rekapitulasi Komitmen Kehadiran Latihan
@@ -312,11 +322,12 @@ export default async function OfficialReportPdfPage({
             </div>
           </div>
         </section>
+        )}
 
         {/* Tabel Capaian Waktu per Ukuran Kolam */}
         <section className="mt-4">
           <h2 className="mb-2 text-xs font-extrabold uppercase tracking-wider text-brand-900">
-            B. Capaian Waktu Target &amp; Limit (Dipisahkan per Ukuran Kolam)
+            {sectionLetter(1)}. Capaian Waktu Target &amp; Limit (Dipisahkan per Ukuran Kolam)
           </h2>
           {sortedTargets.length === 0 ? (
             <p className="rounded border border-slate-200 p-3 text-xs text-slate-500">
@@ -386,7 +397,7 @@ export default async function OfficialReportPdfPage({
         {/* Riwayat Kejuaraan Resmi */}
         <section className="mt-4">
           <h2 className="mb-2 text-xs font-extrabold uppercase tracking-wider text-brand-900">
-            C. Riwayat Kejuaraan yang Diikuti
+            {sectionLetter(2)}. Riwayat Kejuaraan yang Diikuti
           </h2>
           {meets.length === 0 ? (
             <p className="rounded border border-slate-200 p-3 text-xs text-slate-500">
@@ -424,7 +435,7 @@ export default async function OfficialReportPdfPage({
         {/* Radar Chart Evaluasi Teknik, Gaya & Fisik/Mental */}
         <section className="mt-5">
           <h2 className="mb-2 text-xs font-extrabold uppercase tracking-wider text-brand-900">
-            D. Profil Kompetensi Teknik, Gaya &amp; Fisik-Mental (Skala 1–5)
+            {sectionLetter(3)}. Profil Kompetensi Teknik, Gaya &amp; Fisik-Mental (Skala 1–5)
           </h2>
           <div className="grid grid-cols-1 gap-3 rounded-lg border border-slate-200 p-3 sm:grid-cols-3 print:grid-cols-3">
             <RadarChart title="Teknik Balap" points={racePoints} color="#1d4ed8" size={185} />
@@ -436,7 +447,7 @@ export default async function OfficialReportPdfPage({
         {/* Evaluasi Naratif & Proyeksi */}
         <section className="mt-4 space-y-2 text-xs">
           <h2 className="text-xs font-extrabold uppercase tracking-wider text-brand-900">
-            E. Evaluasi Pelatih &amp; Proyeksi Semester Depan
+            {sectionLetter(4)}. Evaluasi Pelatih &amp; Proyeksi Semester Depan
           </h2>
           <div className="rounded-lg border border-slate-200 p-3">
             <p className="font-bold text-slate-800">Catatan Evaluasi:</p>

@@ -81,6 +81,30 @@ export type Database = {
         };
         Relationships: [];
       };
+      branch_semester_settings: {
+        Row: {
+          branch_id: string;
+          semester_id: string;
+          attendance_enabled: boolean;
+          created_at: string;
+          updated_at: string;
+        };
+        Insert: {
+          branch_id: string;
+          semester_id: string;
+          attendance_enabled?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Update: {
+          branch_id?: string;
+          semester_id?: string;
+          attendance_enabled?: boolean;
+          created_at?: string;
+          updated_at?: string;
+        };
+        Relationships: [];
+      };
       profiles: {
         Row: {
           id: string;
