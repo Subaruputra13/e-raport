@@ -1,10 +1,10 @@
 -- ============================================================================
--- FRESH INSTALL: SF Winner E-Rapor (GABUNGAN 0001 s/d 0010)
+-- FRESH INSTALL: SF Winner E-Rapor (GABUNGAN 0001 s/d 0011)
 --
 -- Pakai file ini HANYA untuk proyek Supabase yang masih KOSONG.
 -- Jika 0001 dan 0002 sudah pernah dijalankan, JANGAN jalankan file ini
 -- (akan gagal karena tipe/tabel sudah ada).
--- Cukup jalankan migrasi yang belum pernah dijalankan, berurutan (0003 s/d 0010).
+-- Cukup jalankan migrasi yang belum pernah dijalankan, berurutan (0003 s/d 0011).
 --
 -- Cara: Supabase Dashboard -> SQL Editor -> New query -> tempel seluruh isi -> Run.
 -- File ini dibungkus BEGIN/COMMIT: jika ada error, tidak ada yang tersimpan setengah.
@@ -2277,5 +2277,36 @@ BEGIN
     RETURN v_pb;
 END;
 $$;
+
+-- ============================================================================
+-- 0011. ABSENSI BISA DINONAKTIFKAN PER CABANG PER SEMESTER
+-- Tanpa baris setelan, absensi dianggap aktif.
+-- ============================================================================
+CREATE TABLE IF NOT EXISTS public.branch_semester_settings (
+    branch_id UUID NOT NULL REFERENCES public.branches(id) ON DELETE CASCADE,
+    semester_id UUID NOT NULL REFERENCES public.semesters(id) ON DELETE CASCADE,
+    attendance_enabled BOOLEAN NOT NULL DEFAULT true,
+    created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+    PRIMARY KEY (branch_id, semester_id)
+);
+
+DROP TRIGGER IF EXISTS trg_branch_semester_settings_updated_at ON public.branch_semester_settings;
+CREATE TRIGGER trg_branch_semester_settings_updated_at
+BEFORE UPDATE ON public.branch_semester_settings
+FOR EACH ROW EXECUTE FUNCTION public.handle_updated_at();
+
+ALTER TABLE public.branch_semester_settings ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "branch_semester_settings_select" ON public.branch_semester_settings;
+CREATE POLICY "branch_semester_settings_select"
+ON public.branch_semester_settings FOR SELECT TO authenticated
+USING (public.get_my_role() IS NOT NULL);
+
+DROP POLICY IF EXISTS "branch_semester_settings_admin_all" ON public.branch_semester_settings;
+CREATE POLICY "branch_semester_settings_admin_all"
+ON public.branch_semester_settings FOR ALL
+USING (public.get_my_role() = 'admin')
+WITH CHECK (public.get_my_role() = 'admin');
 
 COMMIT;

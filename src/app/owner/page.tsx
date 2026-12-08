@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { calculateKuGroup, POOL_COURSE_LABEL } from "@/lib/domain";
 import { formatDeltaMs, formatMsToSwimTime } from "@/lib/swim-time";
 import { StatCard } from "@/components/StatCard";
+import { getAttendanceOffSet, isAttendanceShown } from "@/lib/attendance-settings";
 
 function chipClass(active: boolean): string {
   return `inline-flex min-h-12 items-center rounded-lg border px-4 text-sm font-semibold ${
@@ -47,6 +48,7 @@ export default async function OwnerHomePage({
     { data: reports },
     { data: attendanceSummaries },
     { data: branches },
+    attendanceOff,
   ] = await Promise.all([
     supabase
       .from("athletes")
@@ -63,12 +65,13 @@ export default async function OwnerHomePage({
     supabase.from("swim_events").select("id, display_name"),
     supabase
       .from("semester_reports")
-      .select("id, athlete_id, age_group_ku, commitment_percentage, status, published_at")
+      .select("id, athlete_id, branch_id, age_group_ku, commitment_percentage, status, published_at")
       .eq("semester_id", activeSemester.id),
     supabase.rpc("get_semester_attendance_summaries", {
       p_semester_id: activeSemester.id,
     }),
     supabase.from("branches").select("id, name").order("name"),
+    getAttendanceOffSet(supabase),
   ]);
 
   const branchList = branches ?? [];
@@ -106,6 +109,8 @@ export default async function OwnerHomePage({
   for (const row of attendanceSummaries ?? []) {
     const athlete = athleteMap.get(row.athlete_id);
     if (!athlete || !athlete.is_active) continue;
+    // Cabang yang absensinya nonaktif semester ini tidak ikut dihitung
+    if (!isAttendanceShown(attendanceOff, athlete.branch_id, activeSemester.id)) continue;
 
     if (row.pool_total_sessions > 0) {
       sumPoolPct += (row.pool_present_count / row.pool_total_sessions) * 100;
@@ -350,7 +355,9 @@ export default async function OwnerHomePage({
                         {athleteMap.get(r.athlete_id)?.full_name ?? "Atlet"}
                       </p>
                       <p className="text-xs text-slate-600">
-                        {r.age_group_ku} • Komitmen {Number(r.commitment_percentage).toFixed(1)}%
+                        {r.age_group_ku}
+                        {isAttendanceShown(attendanceOff, r.branch_id, activeSemester.id) &&
+                          ` • Komitmen ${Number(r.commitment_percentage).toFixed(1)}%`}
                       </p>
                     </div>
                     <Link

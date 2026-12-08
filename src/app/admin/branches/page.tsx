@@ -2,8 +2,10 @@ import { createClient } from "@/lib/supabase/server";
 import {
   renameBranchAction,
   toggleBranchActiveAction,
+  toggleBranchAttendanceAction,
   toggleBranchPool20mAction,
 } from "@/app/actions/admin";
+import { getAttendanceOffSet, isAttendanceShown } from "@/lib/attendance-settings";
 import { CreateBranchForm } from "./CreateBranchForm";
 import { FormPanel } from "@/components/FormPanel";
 
@@ -24,7 +26,13 @@ export default async function AdminBranchesPage({
   const { err } = await searchParams;
   const supabase = await createClient();
 
-  const [{ data: branches }, { data: athletes }, { data: coaches }] = await Promise.all([
+  const [
+    { data: branches },
+    { data: athletes },
+    { data: coaches },
+    { data: activeSemester },
+    attendanceOff,
+  ] = await Promise.all([
     supabase.from("branches").select("*").order("name"),
     supabase.from("athletes").select("branch_id").eq("is_active", true),
     supabase
@@ -32,6 +40,8 @@ export default async function AdminBranchesPage({
       .select("branch_id")
       .eq("role", "coach")
       .eq("is_active", true),
+    supabase.from("semesters").select("id, name").eq("is_active", true).maybeSingle(),
+    getAttendanceOffSet(supabase),
   ]);
 
   const athleteCount = countByBranch(athletes);
@@ -59,6 +69,12 @@ export default async function AdminBranchesPage({
         <p className="mb-4 text-xs text-slate-500">
           Cabang nonaktif tidak bisa dipilih untuk atlet atau pelatih baru. Data lamanya tetap tersimpan.
           {" "}Cabang dengan kolam 20m bisa mencatat time trial latihan nomor 20m; catatan ini tidak tampil di rapor.
+          {activeSemester && (
+            <>
+              {" "}Absensi berlaku untuk {activeSemester.name}. Jika nonaktif, rapor atlet cabang itu pada semester ini
+              tidak menampilkan rekap kehadiran. Semester berikutnya otomatis memakai absensi lagi.
+            </>
+          )}
         </p>
 
         <div className="space-y-3">
@@ -109,6 +125,26 @@ export default async function AdminBranchesPage({
                     {b.has_pool_20m ? "Kolam 20m: Ada" : "Kolam 20m: Tidak Ada"}
                   </button>
                 </form>
+                {activeSemester && (() => {
+                  const attendanceOn = isAttendanceShown(attendanceOff, b.id, activeSemester.id);
+                  return (
+                    <form action={toggleBranchAttendanceAction}>
+                      <input type="hidden" name="id" value={b.id} />
+                      <input type="hidden" name="semester_id" value={activeSemester.id} />
+                      <input type="hidden" name="next_value" value={String(!attendanceOn)} />
+                      <button
+                        type="submit"
+                        className={`min-h-12 rounded-lg border px-3 text-xs font-semibold ${
+                          attendanceOn
+                            ? "border-slate-300 bg-white text-slate-700 hover:bg-slate-100"
+                            : "border-amber-300 bg-amber-50 text-amber-900 hover:bg-amber-100"
+                        }`}
+                      >
+                        {attendanceOn ? "Absensi Semester Ini: Aktif" : "Absensi Semester Ini: Nonaktif"}
+                      </button>
+                    </form>
+                  );
+                })()}
                 <form action={toggleBranchActiveAction}>
                   <input type="hidden" name="id" value={b.id} />
                   <input type="hidden" name="next_active" value={String(!b.is_active)} />
