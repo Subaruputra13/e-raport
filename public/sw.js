@@ -1,5 +1,5 @@
-const CACHE_NAME = "sf-winner-v4";
-const PRECACHE_URLS = ["/icon.svg", "/logo-swim.png", "/manifest.webmanifest"];
+const CACHE_NAME = "sf-winner-v5";
+const PRECACHE_URLS = ["/icon-192.png", "/icon-512.png", "/logo-swim.png", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(
@@ -30,7 +30,8 @@ self.addEventListener("fetch", (event) => {
 
   const isStaticAsset =
     url.pathname.startsWith("/_next/static/") ||
-    url.pathname === "/icon.svg" ||
+    url.pathname === "/icon-192.png" ||
+    url.pathname === "/icon-512.png" ||
     url.pathname === "/logo-swim.png";
 
   if (!isStaticAsset) return;
